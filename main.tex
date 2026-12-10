@@ -1,0 +1,128 @@
+\documentclass[a4paper,11pt]{article}
+
+% --- Página e idioma ---
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[brazilian]{babel}
+\usepackage{indentfirst}
+\usepackage{microtype}
+
+% --- Matemática (amsmath SEMPRE antes de unicode-math) ---
+\usepackage{amsmath}
+\usepackage{unicode-math}
+
+% --- Fontes escolhidas ---
+\IfFontExistsTF{NewComputerModern10}{%
+    \setmainfont{NewComputerModern10}%
+}{%
+    \setmainfont{NewCM10-Regular.otf}[
+        BoldFont       = NewCM10-Bold.otf,
+        ItalicFont     = NewCM10-Italic.otf,
+        BoldItalicFont = NewCM10-BoldItalic.otf
+    ]%
+}
+
+\IfFontExistsTF{NewCMSans10-Regular.otf}{%
+    \setsansfont{NewCMSans10-Regular.otf}[
+        BoldFont       = NewCMSans10-Bold.otf,
+        ItalicFont     = NewCMSans10-Oblique.otf,
+        BoldItalicFont = NewCMSans10-BoldOblique.otf
+    ]%
+}{}
+
+\IfFontExistsTF{NewCMMono10-Regular.otf}{%
+    \setmonofont{NewCMMono10-Regular.otf}[
+        BoldFont       = NewCMMono10-Bold.otf,
+        ItalicFont     = NewCMMono10-Italic.otf,
+        BoldItalicFont = NewCMMono10-BoldOblique.otf
+    ]%
+}{}
+
+\setmathfont{New Computer Modern Math}
+
+% --- Cores, TikZ, PGFPlots e tikzphysics ---
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{
+    babel,
+    calc,
+    arrows.meta,
+    angles,
+    quotes,
+    patterns,
+    positioning
+}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, lua backend=true}
+
+\usepackage{tikzphysics}
+
+% --- Estilo padrão global para os objetos do tikzphysics ---
+\tikzset{
+    every block/.style={
+        minimum width=1cm,
+        minimum height=1cm,
+        fill=white
+    },
+    every pulley/.style={
+        minimum size=1cm,
+        fill=white
+    },
+    every spring/.style={
+        pre length=3mm,
+        post length=3mm,
+        amplitude=2mm,
+        segment length=2mm
+    }
+}
+
+\begin{document}
+
+\section{Teste de Tipografia e Matemática}
+
+Na mecânica newtoniana, a segunda lei para uma partícula de massa $m$ é dada por $\dot{\vec{p}} = \vec{F}$, ou ainda, a partir do princípio de Hamilton ($\delta S = 0$), pelas equações de Euler-Lagrange:
+\[
+    \frac{\mathrm{d}}{\mathrm{d}t}\frac{\partial\mathcal{L}}{\partial\dot{q}} - \frac{\partial\mathcal{L}}{\partial q} = 0\,.
+\]
+Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P} = m\vec{g}$, o trabalho realizado ao longo de uma curva $C$ é $\int_C \vec{F}\cdot\mathrm{d}\vec{r}$.
+
+\section{Teste do \texttt{tikzphysics}}
+
+\begin{center}
+\begin{tikzpicture}[>=stealth]
+    \node[wedge, minimum width=6cm, wedge angle=30] (W) {};
+
+    \path (W.tangent-before-50) -- (W.tangent-after-50)
+        node[midway, sloped, block, anchor=south] (B) {$m_1$};
+
+    \edef\InclineAngle{\geometryvalue{W}{slope angle}}
+    \draw[thick] (W.surface-start) -- ++({\InclineAngle+90}:10mm);
+    \coordinate (S) at ($(W.surface-start)+({\InclineAngle+90}:5mm)$);
+    \draw[spring] (S) -- node[above=3mm, sloped] {$k$} (B.west);
+
+    \node[pulley] (P) at (W.top) {};
+    \node[block, minimum width=8mm, anchor=north] (H) at ($(P.east)+(0,-3.2cm)$) {$m_2$};
+    \draw[rope] (B.east) to[over pulley=P] (H.north);
+\end{tikzpicture}
+\end{center}
+
+\section{Teste do \texttt{pgfplots} (Lua backend)}
+
+\begin{center}
+\begin{tikzpicture}
+    \begin{axis}[
+        width=0.65\linewidth,
+        height=5cm,
+        grid=major,
+        axis lines=middle,
+        samples=120,
+        domain=0:6.283,
+        xlabel={$t$},
+        ylabel={$x(t)$}
+    ]
+        \addplot[thick, blue!60!black] {exp(-0.2*x)*cos(deg(2*x))};
+    \end{axis}
+\end{tikzpicture}
+\end{center}
+
+\end{document}
