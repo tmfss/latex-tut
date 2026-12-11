@@ -1,7 +1,7 @@
 \documentclass[a4paper,11pt]{article}
 
 % --- Página e idioma ---
-\usepackage[margin=2.5cm]{geometry}
+\usepackage[margin=2.2cm]{geometry}
 \usepackage[brazilian]{babel}
 \usepackage{indentfirst}
 \usepackage{microtype}
@@ -57,7 +57,7 @@
 
 \usepackage{tikzphysics}
 
-% --- Estilo padrão global para os objetos do tikzphysics ---
+% --- Estilo padrão global para objetos do tikzphysics ---
 \tikzset{
     every block/.style={
         minimum width=1cm,
@@ -78,7 +78,7 @@
 
 \begin{document}
 
-\section{Teste de Tipografia e Matemática}
+\section{Tipografia, Matemática e \texttt{pgfplots}}
 
 Na mecânica newtoniana, a segunda lei para uma partícula de massa $m$ é dada por $\dot{\vec{p}} = \vec{F}$, ou ainda, a partir do princípio de Hamilton ($\delta S = 0$), pelas equações de Euler-Lagrange:
 \[
@@ -86,33 +86,11 @@ Na mecânica newtoniana, a segunda lei para uma partícula de massa $m$ é dada 
 \]
 Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P} = m\vec{g}$, o trabalho realizado ao longo de uma curva $C$ é $\int_C \vec{F}\cdot\mathrm{d}\vec{r}$.
 
-\section{Teste do \texttt{tikzphysics}}
-
-\begin{center}
-\begin{tikzpicture}[>=stealth]
-    \node[wedge, minimum width=6cm, wedge angle=30] (W) {};
-
-    \path (W.tangent-before-50) -- (W.tangent-after-50)
-        node[midway, sloped, block, anchor=south] (B) {$m_1$};
-
-    \edef\InclineAngle{\geometryvalue{W}{slope angle}}
-    \draw[thick] (W.surface-start) -- ++({\InclineAngle+90}:10mm);
-    \coordinate (S) at ($(W.surface-start)+({\InclineAngle+90}:5mm)$);
-    \draw[spring] (S) -- node[above=3mm, sloped] {$k$} (B.west);
-
-    \node[pulley] (P) at (W.top) {};
-    \node[block, minimum width=8mm, anchor=north] (H) at ($(P.east)+(0,-3.2cm)$) {$m_2$};
-    \draw[rope] (B.east) to[over pulley=P] (H.north);
-\end{tikzpicture}
-\end{center}
-
-\section{Teste do \texttt{pgfplots} (Lua backend)}
-
 \begin{center}
 \begin{tikzpicture}
     \begin{axis}[
         width=0.65\linewidth,
-        height=5cm,
+        height=4.5cm,
         grid=major,
         axis lines=middle,
         samples=120,
@@ -122,6 +100,259 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
     ]
         \addplot[thick, blue!60!black] {exp(-0.2*x)*cos(deg(2*x))};
     \end{axis}
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Plano Inclinado Duplo (Colorido, Sólido)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[ground, ground width=8.5cm, pattern=none, fill=gray!20, draw=gray!60!black,
+          anchor=top-left] (G) at (-1.0,0) {};
+
+    \node[wedge, wedge width=6.5cm, wedge angle=35, wedge right angle at=top,
+          pattern=none, fill=gray!10, draw=gray!70!black] (W) at (0,0) {};
+
+    \path (W.tangent-before-55) -- (W.tangent-after-55)
+        node[midway, sloped, block, minimum width=1.1cm, minimum height=0.8cm,
+             anchor=south, fill=blue!12, draw=blue!65!black, thick] (B1) {$m_1$};
+
+    \path (W.right-tangent-before-45) -- (W.right-tangent-after-45)
+        node[midway, sloped, block, minimum width=1.1cm, minimum height=0.8cm,
+             anchor=south, fill=red!12, draw=red!70!black, thick] (B2) {$m_2$};
+
+    \node[pulley, minimum size=0.8cm, fill=yellow!15!white, draw=gray!70!black,
+          pulley axle color=red!70!black] (P) at (W.top) {};
+
+    \draw[rope, string route=over, draw=brown!60!black, thick]
+        (B1.east) to[over pulley=P] (B2.west);
+
+    % Marcação dos ângulos da base (angles exige coordenadas sem ponto)
+    \coordinate (Wbl) at (W.bl);
+    \coordinate (Wbr) at (W.br);
+    \coordinate (Wtop) at (W.top);
+    \pic[draw=gray!70!black, angle radius=7mm, angle eccentricity=1.45,
+         font=\small, "$35^\circ$"] {angle=Wbr--Wbl--Wtop};
+    \pic[draw=gray!70!black, angle radius=6mm, angle eccentricity=1.55,
+         font=\small, "$55^\circ$"] {angle=Wtop--Wbr--Wbl};
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Plataforma com Quina de Polia e Mola (Preto e Branco Clássico)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[platform, platform width=6.5cm, platform depth=2.2cm,
+          left wall angle=90, right wall angle=-90,
+          right pulley edge, pattern color=black!75] (P) at (0,0) {};
+
+    \node[block, minimum width=1.1cm, minimum height=1.0cm,
+          anchor=south] (B1) at (P.surface-58) {$m_1$};
+
+    \coordinate (WallPt) at (P.left-wall-surface-50 |- B1.west);
+    \draw[spring] (WallPt) -- node[above=2.5mm] {$k$} (B1.west);
+
+    \node[pulley] (Pul) at (P.right-pulley-center) {};
+    \node[block, minimum width=0.9cm, minimum height=0.9cm,
+          anchor=north] (B2) at ($(Pul.east)+(0,-1.8cm)$) {$m_2$};
+
+    \draw[rope] (B1.east) to[over pulley=Pul] (B2.north);
+
+    % Vetores de força no bloco B1
+    \draw[force] (B1.north) -- ++(0,0.8) node[above] {$\vec{N}$};
+    \draw[force] (B1.south) -- ++(0,-0.8) node[below] {$m_1\vec{g}$};
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Rampa Circular com Decomposição de Forças (Colorido)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[curved-ramp, curved ramp radius=3.4cm, curved ramp floor length=3.0cm,
+          curved ramp angle=90, curved ramp back extension=0.9cm,
+          pattern=none, fill=teal!10, draw=teal!60!black, thick] (R) at (0,0) {};
+
+    \path (R.curve-tangent-before-60) -- (R.curve-tangent-after-60)
+        node[midway, sloped, block, minimum width=0.95cm, minimum height=0.7cm,
+             anchor=south, fill=orange!20, draw=orange!70!black, thick] (B) {$m$};
+
+    % Raio geométrico tracejado
+    \draw[dashed, gray!80!black] (R.curve-center) -- (R.curve-60)
+        node[midway, above left] {$R$};
+
+    % Vetor Normal (exato pela âncora curve-normal) e Peso
+    \draw[force, draw=blue!75!black, thick] (B.north) --
+        ($(B.north)+1.8*(R.curve-normal-60)-1.8*(R.curve-60)$)
+        node[above left] {$\vec{N}$};
+    \draw[force, draw=red!75!black, thick] (B.center) -- ++(0,-1.2)
+        node[below] {$m\vec{g}$};
+
+    % Velocidade inicial na parte plana
+    \node[block, minimum width=0.95cm, minimum height=0.7cm,
+          anchor=south, dashed, fill=white, draw=gray!70] (B0) at (R.floor-mid) {$m$};
+    \draw[velocity, draw=green!50!black, thick] (B0.east) -- ++(1.0,0)
+        node[above] {$\vec{v}_0$};
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Trilhos de Conservação de Energia (P\&B com Trecho Rugoso)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[track, track length=4.8cm, track rise=1.8cm,
+          track rough start=68, track rough end=100, thick] (T) at (0,0) {};
+
+    \node[block, minimum width=0.7cm, minimum height=0.55cm,
+          anchor=south, fill=white] (B) at (T.surface-15) {$m$};
+    \draw[velocity] (B.east) -- ++(0.8,0) node[above] {$\vec{v}_0$};
+
+    \node[below=1.5mm, font=\small] at (T.surface-84) {atrito ($\mu_c$)};
+
+    % Loop circular ao lado
+    \begin{scope}[xshift=6.8cm, yshift=0.5cm]
+        \node[loop track, loop track radius=1.4cm, thick] (L) {};
+        \node[particle, minimum size=3.5mm] (P1) at (L.surface-50) {};
+        \draw[force, thick] (L.surface-50) -- ($(L.surface-50)+3*(L.normal-50)-3*(L.surface-50)$)
+            node[below] {$\vec{N} + m\vec{g}$};
+        \draw[velocity] (L.surface-50) -- ++(-0.9,0) node[left] {$\vec{v}$};
+
+        \node[particle, minimum size=3.5mm] (P2) at (L.surface-18) {};
+        \draw[force, thick] (L.surface-18) -- ($(L.surface-18)+2.5*(L.normal-18)-2.5*(L.surface-18)$)
+            node[left] {$\vec{N}$};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Estática: Viga Biapoiada com Cargas (Colorido)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[beam, beam length=7.0cm, beam thickness=0.35cm,
+          fill=brown!20, draw=brown!60!black, thick] (V) at (0,0) {};
+
+    \pic[draw=gray!70!black, fill=gray!15, thick] (A) at (V.bottom-12) {pin-support};
+    \pic[draw=gray!70!black, fill=gray!15, thick] (B) at (V.bottom-85) {roller-support};
+
+    % Cargas aplicadas (lembrando: top-0..100 na beam vai da direita para a esquerda)
+    \draw[force, draw=red!75!black, very thick] ($(V.top-70)+(0,1.2)$) -- (V.top-70)
+        node[pos=0, above] {$\vec{F}_1$};
+    \draw[force, draw=red!75!black, very thick] ($(V.top-30)+(1.0,1.2)$) -- (V.top-30)
+        node[pos=0, above right] {$\vec{F}_2$};
+
+    % Reações nos apoios
+    \draw[force, draw=blue!75!black, thick] ($(A-base)+(0,-0.8)$) -- (A-base)
+        node[pos=0, below] {$\vec{R}_{A,y}$};
+    \draw[force, draw=blue!75!black, thick] ($(B-base)+(0,-0.8)$) -- (B-base)
+        node[pos=0, below] {$\vec{R}_B$};
+
+    \node[font=\small] at (V.center) {Barra homogênea ($M, L$)};
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Oscilador Massa--Mola--Amortecedor (Hachura Colorida)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    \node[ground, ground width=6.5cm, pattern color=teal!70!black,
+          anchor=top-left] (G) at (-0.4,0) {};
+
+    \node[wall-left, wall thickness=0.4cm, wall height=2.4cm,
+          pattern color=teal!70!black, anchor=bottom-right] (W) at (0,0) {};
+
+    \node[block, minimum width=1.4cm, minimum height=1.4cm,
+          fill=cyan!12, draw=cyan!60!black, thick, anchor=south west] (B) at (3.2,0) {$m$};
+
+    \draw[spring, draw=blue!70!black, thick, pre length=4mm, post length=4mm]
+        (0,1.05) -- node[above=2.5mm] {$k$} (3.2,1.05);
+
+    \node[damper, damper length=3.2cm, damper width=0.55cm, damper position=0.55,
+          draw=purple!70!black, thick, anchor=start] (D) at (0,0.35) {};
+    \node[below=2.5mm, font=\small, purple!70!black] at (D.center) {$b$};
+
+    \draw[velocity, draw=red!70!black, thick] (B.east) -- ++(1.1,0)
+        node[right] {$\dot{x}$};
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Pêndulo Simples e Rolamento (P\&B com Vetores Coloridos)}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}[>=latex]
+    % Pêndulo
+    \begin{scope}
+        \node[ceiling, ceiling width=3.0cm, pattern color=black!75] (C) at (0,0) {};
+        \pic[pendulum length=2.6cm, pendulum angle=30] (P) at (C.surface) {pendulum};
+
+        \coordinate (Vref) at ($(P-pivot)+(0,-2.0)$);
+        \draw[dashed, gray] (P-pivot) -- (Vref);
+        \pic[draw=gray!80!black, ->, angle radius=9mm, angle eccentricity=1.35,
+             font=\small, "$\theta$"] {angle=Vref--P-pivot--P-bob};
+
+        \draw[force, draw=red!75!black, thick] (P-bob.south) -- ++(0,-0.9)
+            node[below] {$m\vec{g}$};
+        \draw[force, draw=blue!75!black, thick] (P-bob.center) -- ($(P-bob.center)!0.45!(P-pivot)$)
+            node[above left] {$\vec{T}$};
+    \end{scope}
+
+    % Disco rolando sem deslizar
+    \begin{scope}[xshift=6.5cm, yshift=-2.3cm]
+        \node[ground, ground width=4.6cm, pattern color=black!75] (G) at (0,0) {};
+        \node[disk, minimum size=1.8cm, fill=yellow!15, draw=orange!70!black, thick,
+              anchor=south] (D) at (G.surface) {$M, R$};
+
+        \draw[velocity, draw=blue!75!black, thick] (D.center) ++(0,0.25) -- ++(1.3,0)
+            node[right] {$\vec{v}_{\mathrm{cm}}$};
+        \draw[velocity, draw=blue!75!black, thick] (D.north) -- ++(1.6,0)
+            node[right] {$2\vec{v}_{\mathrm{cm}}$};
+        \draw[torque, draw=purple!70!black, thick] ($(D.center)+(60:1.15cm)$)
+            arc[start angle=60, end angle=-20, radius=1.15cm]
+            node[right] {$\omega$};
+        \draw[force, draw=red!75!black, thick] (D.south) -- ++(-0.9,0)
+            node[left] {$\vec{f}_{\mathrm{at}}$};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+% =========================================================================
+\section{Elementos Diferenciais e Momento de Inércia}
+% =========================================================================
+\begin{center}
+\begin{tikzpicture}
+    % Esquerda: P&B clássico com hachura
+    \pic (D) at (0,0) {differential ring diagram={
+        element body radius=1.7cm,
+        element inner radius=0.95cm,
+        element radial thickness=2mm,
+        element diagram gap=4mm
+    }};
+
+    % Direita: Sólido colorido sem hachura
+    \begin{scope}[xshift=6.5cm, yshift=-0.7cm]
+        \tikzset{
+            every solid element/.append style={
+                pattern=none,
+                fill=blue!18,
+                draw=blue!70!black
+            },
+            every element body/.style={
+                draw=blue!50!black,
+                thick
+            }
+        }
+        \pic (C) {cylinder shell diagram={
+            element body radius=1.4cm,
+            element body height=2.9cm,
+            element inner radius=0.75cm,
+            element radial thickness=1.8mm
+        }};
+    \end{scope}
 \end{tikzpicture}
 \end{center}
 
