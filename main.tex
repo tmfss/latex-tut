@@ -78,33 +78,119 @@
 
 \begin{document}
 
-\section{Tipografia, Matemática e \texttt{pgfplots}}
+\section*{Física 1 --- TUT}
 
-Na mecânica newtoniana, a segunda lei para uma partícula de massa $m$ é dada por $\dot{\vec{p}} = \vec{F}$, ou ainda, a partir do princípio de Hamilton ($\delta S = 0$), pelas equações de Euler-Lagrange:
-\[
-    \frac{\mathrm{d}}{\mathrm{d}t}\frac{\partial\mathcal{L}}{\partial\dot{q}} - \frac{\partial\mathcal{L}}{\partial q} = 0\,.
-\]
-Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P} = m\vec{g}$, o trabalho realizado ao longo de uma curva $C$ é $\int_C \vec{F}\cdot\mathrm{d}\vec{r}$.
+\textbf{Ideia:} um livro-texto colaborativo (\textit{open-source}) de exercícios e problemas resolvidos e propostos de Física 1. Tanto para tutores, quanto para estudantes.
+\begin{itemize}
+    \item Abordagem de clássicos, como máquina de Atwood, pêndulo simples\dots, em exemplos detalhados;
+    \item Resolução de exercícios/problemas medianos a difíceis;
+    \item Gabarito de respostas completo para as questões propostas.
+\end{itemize}
 
+
+\section*{Exemplos do TikZ com pgfplots e tikzphysics}
+
+\subsection*{Gráfico oscilação amortecida com envoltórias}
 \begin{center}
 \begin{tikzpicture}
     \begin{axis}[
-        width=0.65\linewidth,
-        height=4.5cm,
+        width=\linewidth,
+        height=0.45\linewidth,
         grid=major,
         axis lines=middle,
         samples=120,
         domain=0:6.283,
+        enlargelimits=true,
         xlabel={$t$},
-        ylabel={$x(t)$}
+        ylabel={$x(t)$},
+        ylabel style={
+            yshift=2ex,
+            xshift=-2ex,
+            anchor=north east
+        },
+        xlabel style={
+            anchor=north
+        }
     ]
+        \addplot[thick, dashed, white!60!black] {exp(-0.2*x)};
+        \addplot[thick, dashed, white!60!black] {-exp(-0.2*x)};
         \addplot[thick, blue!60!black] {exp(-0.2*x)*cos(deg(2*x))};
+
+        \node[align=center] at (3.1415,0.8) {Envoltória superior, $e^{-\gamma t}$};
+        \node[align=center] at (3.1415,-0.8) {Envoltória inferior, $-e^{-\gamma t}$};
     \end{axis}
 \end{tikzpicture}
 \end{center}
 
+\subsection*{Gráfico lançamento de projétil}
+\begin{center}
+\begin{tikzpicture}
+    \pgfmathsetmacro{\vinit}{5}
+    \pgfmathsetmacro{\g}{10}
+    \pgfmathsetmacro{\xmax}{\vinit^2/\g}
+
+    % Alcances individuais R(theta) = (v0^2 / g) * sin(2*theta)
+    \pgfmathsetmacro{\Rthirty}{\xmax*sin(2*30)}
+    \pgfmathsetmacro{\Rfortyfive}{\xmax*sin(2*45)}
+    \pgfmathsetmacro{\Rsixty}{\xmax*sin(2*60)}
+
+    \begin{axis}[
+        width=\linewidth,
+        axis equal image, % mantém ângulos visualmente fiéis (x e y na mesma escala)
+        grid=major,
+        axis lines=middle,
+        samples=120,
+        enlargelimits=true,
+        xmin=0, xmax=\xmax,
+        ymin=0,
+        xlabel={$x$},
+        ylabel={$y$},
+        ylabel style={
+            yshift=2ex,
+            xshift=-2ex,
+            anchor=north east
+        },
+        xlabel style={
+            xshift=3.5ex,
+            anchor=north east
+        }
+    ]
+        % Trajetórias com subdomínios individuais
+        \addplot[domain=0:\Rthirty, thick, teal!75!black]
+            {tan(30)*x - 0.5*\g*x^2/(\vinit^2*cos(30)^2)};
+        \addplot[domain=0:\Rfortyfive, thick, blue!75!black]
+            {tan(45)*x - 0.5*\g*x^2/(\vinit^2*cos(45)^2)};
+        \addplot[domain=0:\Rsixty, thick, orange!85!black]
+            {tan(60)*x - 0.5*\g*x^2/(\vinit^2*cos(60)^2)};
+
+        % Coordenadas para os vetores tangentes iniciais e ângulos
+        \coordinate (O)   at (0,0);
+        \coordinate (X)   at (1,0);
+        \coordinate (V30) at ({0.85*cos(30)}, {0.85*sin(30)});
+        \coordinate (V45) at ({0.85*cos(45)}, {0.85*sin(45)});
+        \coordinate (V60) at ({0.85*cos(60)}, {0.85*sin(60)});
+
+        % Vetores velocidade inicial (tangentes na origem)
+        \draw[thick, blue!75!black, ->]   (O) -- (V45) node[above right] {$\vec{v}_0$};
+    \end{axis}
+
+    % Arcos dos ângulos fora do axis (garante círculos perfeitos e uso seguro de \pic)
+    \pic[draw=teal!75!black, thick, angle radius=2.1cm, angle eccentricity=1.18,
+         every node/.style={fill=white, inner sep=1pt},
+         pic text={\small $30^\circ$}] {angle = X--O--V30};
+
+    \pic[draw=blue!75!black, thick, angle radius=1.45cm, angle eccentricity=1.20,
+         every node/.style={fill=white, inner sep=1pt},
+         pic text={\small $45^\circ$}] {angle = X--O--V45};
+
+    \pic[draw=orange!85!black, thick, angle radius=0.85cm, angle eccentricity=1.28,
+         every node/.style={fill=white, inner sep=1pt},
+         pic text={\small $60^\circ$}] {angle = X--O--V60};
+\end{tikzpicture}
+\end{center}
+
 % =========================================================================
-\section{Plano Inclinado Duplo (Colorido, Sólido)}
+\subsection*{Plano Inclinado Duplo (Colorido, Sólido)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -140,7 +226,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Plataforma com Quina de Polia e Mola (Preto e Branco Clássico)}
+\subsection*{Plataforma com Quina de Polia e Mola (Preto e Branco Clássico)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -167,7 +253,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Rampa Circular com Decomposição de Forças (Colorido)}
+\subsection*{Rampa Circular com Decomposição de Forças (Colorido)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -199,7 +285,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Trilhos de Conservação de Energia (P\&B com Trecho Rugoso)}
+\subsection*{Trilhos de Conservação de Energia (P\&B com Trecho Rugoso)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -228,7 +314,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Estática: Viga Biapoiada com Cargas (Colorido)}
+\subsection*{Estática: Viga Biapoiada com Cargas (Colorido)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -255,7 +341,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Oscilador Massa--Mola--Amortecedor (Hachura Colorida)}
+\subsection*{Oscilador Massa--Mola--Amortecedor (Hachura Colorida)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -281,7 +367,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Pêndulo Simples e Rolamento (P\&B com Vetores Coloridos)}
+\subsection*{Pêndulo Simples e Rolamento (P\&B com Vetores Coloridos)}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}[>=latex]
@@ -321,7 +407,7 @@ Para uma força resultante $\vec{F} = mg(-\hat{y}) + a(t)\hat{x}$ e peso $\vec{P
 \end{center}
 
 % =========================================================================
-\section{Elementos Diferenciais e Momento de Inércia}
+\subsection*{Elementos Diferenciais e Momento de Inércia}
 % =========================================================================
 \begin{center}
 \begin{tikzpicture}
