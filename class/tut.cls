@@ -83,7 +83,10 @@
 \bool_if:NT \g__tut_bib_bool
   { \RequirePackage [ backend = biber, style = numeric, sorting = nyt ] { biblatex } }
 \__tut_type:nT { notes }
-  { \RequirePackage [ skins, breakable, theorems ] { tcolorbox } }
+  {
+    \RequirePackage { luacolor }     % mantém a cor quando uma caixa quebra de página
+    \RequirePackage [ skins, breakable, theorems ] { tcolorbox }
+  }
 \ExplSyntaxOff
 
 \RequirePackage{tikzphysics}
@@ -112,11 +115,10 @@
 \definecolor{lightblue}{HTML}{648FFF}
 \definecolor{darkblue}{HTML}{0E1758}
 \definecolor{darkred}{HTML}{4B0000}
-\definecolor{gray}{HTML}{696969}
+\definecolor{accentcolor}{HTML}{696969}
 % Cor de tudo o que a versão -solution acrescenta (e do ambiente solution).
 % Dentro de uma figura, qualquer outra cor continua valendo.
 \colorlet{solutioncolor}{darkred}
-\colorlet{accentcolor}{gray}
 
 % Figura ao lado do texto:
 % \begin{sidefigure}[0.35]{\begin{tikzpicture}...\end{tikzpicture}} texto \end{sidefigure}
