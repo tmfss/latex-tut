@@ -1,0 +1,2 @@
+# Permite compilar de dentro desta pasta. Copie para cada pasta nova.
+do '../latexmkrc' or die "Nao li ../latexmkrc: $@ $!";

@@ -1,0 +1,467 @@
+% Manual da classe tut. Compile antes os arquivos de ../examples, que entram aqui como figura.
+\documentclass[notes]{tut}
+\usepackage{booktabs,tabularx}
+\usepackage{listings}
+\tcbuselibrary{listings}
+
+\course{tut}
+\doctype{Manual}
+\title{LaTeX para professores}
+\author{Timóteo Fassoni}
+\date{Versão 0.1 --- janeiro de 2027}
+
+% --- Código
+\lstdefinestyle{tut}{
+  basicstyle=\ttfamily\small, columns=fullflexible, keepspaces=true, breaklines=true,
+  language={}, commentstyle=\color{accentcolor}, morecomment=[l]\%, showstringspaces=false,
+  literate={á}{{á}}1 {à}{{à}}1 {â}{{â}}1 {ã}{{ã}}1 {é}{{é}}1 {ê}{{ê}}1 {í}{{í}}1 {ó}{{ó}}1
+           {ô}{{ô}}1 {õ}{{õ}}1 {ú}{{ú}}1 {ç}{{ç}}1 {É}{{É}}1}
+\tcbset{codebox/.style={enhanced, sharp corners, boxrule=0pt, frame hidden,
+  colback=accentcolor!8!white, left=3mm, right=3mm, top=1.5mm, bottom=1.5mm,
+  before={\par\nobreak\vskip1.5ex\noindent}, after skip=1.5ex, listing options={style=tut}}}
+\newtcblisting{code}{codebox, listing only, breakable=false}
+% código à esquerda, resultado à direita
+\newtcblisting{demo}[1][0.5]{codebox, listing side text, lefthand ratio=#1, bicolor,
+  colbacklower=white, sidebyside gap=6mm, halign lower=center, breakable=false}
+\newcommand\cs[1]{\texttt{\textbackslash#1}}
+\newcommand\env[1]{\texttt{#1}}
+
+% --- Página de exemplo em miniatura
+\newcommand\sheet[3][1]{%
+  \begin{minipage}[t]{.47\linewidth}\centering
+    \fbox{\includegraphics[width=.94\linewidth, page=#1, trim=0 #3 0 30, clip]{../examples/#2.pdf}}\par
+    \smallskip{\small\texttt{#2.pdf}\ifnum#1>1 , página #1\fi}
+  \end{minipage}}
+\newcommand\swatch[1]{%
+  \tikz[baseline=.2ex]\fill[#1] (0,0) rectangle (.9,.36);~\texttt{#1}}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\section{O que é}
+
+A \texttt{tut} é uma classe LaTeX para quem dá tutoria, monitoria ou aula e prepara o próprio
+material. Você escreve cada questão uma vez, com dicas, resposta e resolução, e a classe monta as
+folhas.
+
+\begin{statementbox}{A ideia central}
+  Uma compilação gera \textbf{dois PDFs}: a folha do aluno, \texttt{arquivo.pdf}, e a versão com as
+  resoluções, \texttt{arquivo-solution.pdf}. As duas vêm do mesmo \texttt{.tex}, e por isso os
+  enunciados são sempre iguais.
+\end{statementbox}
+
+São quatro tipos de documento:
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \toprule
+  \textbf{Opção} & \textbf{Para quê} \\ \midrule
+  \texttt{worksheet} & Folha para o aluno resolver e o tutor comentar, com uma questão por folha \\
+  \texttt{guide} & Roteiro para a sessão, com dicas e gabarito em outra página \\
+  \texttt{list} & Lista de exercícios, com dicas e gabarito no fim \\
+  \texttt{notes} & Notas de aula, com caixas e as questões que serão trabalhadas \\
+  \bottomrule
+\end{tabularx}
+
+\medskip\noindent A licença é a MIT: use, mude e redistribua, mantendo o aviso de autoria. Os pacotes que a
+classe carrega têm licenças próprias, e o material que você escrever com ela é seu.
+
+\section{Começar}
+
+\subsection{O que instalar}
+
+\begin{itemize}[nosep]
+  \item Uma distribuição TeX atualizada (TeX Live ou MiKTeX), com \textbf{LuaLaTeX} e
+    \texttt{latexmk}. A classe não funciona com pdfLaTeX.
+  \item O pacote \texttt{tikzphysics}, que entrou no CTAN em agosto de 2026. Se a sua distribuição
+    for mais antiga, atualize-a ou baixe o pacote em \url{https://ctan.org/pkg/tikzphysics}.
+  \item O \texttt{biber}, só para quem usar bibliografia.
+\end{itemize}
+
+\subsection{As pastas}
+
+\begin{code}
+tut/
+  class/      a classe; tut-config.tex guarda seus dados
+  bib/        seus arquivos .bib
+  examples/   um exemplo de cada tipo
+  docs/       este manual
+  latexmkrc   gera os dois PDFs e diz ao LaTeX onde está a classe
+\end{code}
+
+Abra \texttt{class/tut-config.tex} e ponha a sua disciplina, o seu nome e o período. Esses valores
+passam a valer para todos os documentos.
+
+\subsection{O primeiro documento}
+
+Salve como \texttt{examples/teste.tex}:
+
+\begin{code}
+\documentclass[guide]{tut}
+
+\docnumber{1}
+\title{Energia}
+
+\begin{document}
+\maketitle
+
+\begin{question}[Queda livre]
+  Uma pedra cai do repouso de uma altura $h$. Com que velocidade chega ao chão?
+  \tip{O que se conserva?}
+  \answer{$v=\sqrt{2gh}$}
+  \begin{solution}
+    Pela conservação da energia, $mgh=\frac12mv^2$.
+  \end{solution}
+\end{question}
+
+\end{document}
+\end{code}
+
+Depois, na raiz do projeto:
+
+\begin{code}
+latexmk examples/teste.tex
+\end{code}
+
+Surgem \texttt{teste.pdf} e \texttt{teste-solution.pdf} ao lado do \texttt{.tex}. Os arquivos
+auxiliares ficam em \texttt{build/}.
+
+Para criar outra pasta de documentos, copie para ela o \texttt{examples/latexmkrc}. Assim, dá para
+compilar também de dentro dela, como fazem muitos editores. Quem compila com LuaLaTeX direto, sem
+\texttt{latexmk}, recebe só a folha do aluno e precisa deixar os arquivos de \texttt{class/} junto do
+\texttt{.tex}. Nesse caso, a opção \texttt{solution} gera a versão resolvida:
+\texttt{\textbackslash documentclass[guide, solution]\{tut\}}.
+
+\section{O cabeçalho}
+
+O \cs{maketitle} monta o título conforme o tipo. No exemplo acima, sai ``Física 1 -- Roteiro Sessão 1
+-- Energia''.
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \toprule
+  \textbf{Comando} & \textbf{O que faz} \\ \midrule
+  \cs{title}\texttt{\{...\}} & Tema do documento \\
+  \cs{docnumber}\texttt{\{1\}} & Número, opcional \\
+  \cs{course}\texttt{\{...\}} & Disciplina. Em geral, fica no \texttt{tut-config.tex} \\
+  \cs{author}\texttt{\{...\}}, \cs{date}\texttt{\{...\}} & Autor e período. Aparecem só em
+    \texttt{notes} \\
+  \cs{doctype}\texttt{\{...\}} & Troca o nome do tipo: ``Roteiro'', ``Notas de aula''... \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+Um comando repetido no preâmbulo de um documento vale só para ele.
+
+\section{Questões}
+
+O ambiente \env{question} é o mesmo em \texttt{worksheet}, \texttt{guide} e \texttt{list}. Só o
+enunciado é obrigatório.
+
+\begin{code}
+\begin{question}[Título opcional]
+  Enunciado.
+  \tip{Uma dica.}               % pode repetir
+  \tip{Outra dica.}
+  \answer{Resultado curto.}
+  \comment{Uma observação.}     % pode repetir
+  \begin{solution}
+    Resolução completa, com equações e figuras.
+  \end{solution}
+\end{question}
+\end{code}
+
+Cada peça vai para o lugar certo:
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}l X X X X@{}}
+  \toprule
+  & \texttt{worksheet} & \texttt{guide} & \texttt{list} & \texttt{-solution} \\ \midrule
+  \cs{tip} & não aparece & outra página & no fim & só em \texttt{worksheet} \\
+  \cs{answer} & não aparece & gabarito & gabarito & junto da questão \\
+  \cs{comment} & não aparece & não aparece & não aparece & sim \\
+  \env{solution} & não aparece & não aparece & não aparece & sim \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+Tudo o que a versão \texttt{-solution} acrescenta sai em \textcolor{darkred}{vermelho-escuro}. Algumas
+observações:
+
+\begin{itemize}[nosep]
+  \item Para citar outra questão, use \cs{label} logo depois de \cs{begin}\texttt{\{question\}} e
+    \cs{ref}.
+  \item Para dizer de onde a questão veio, termine o enunciado com
+    \cs{source}\texttt{\{Adaptado de Fulano, cap.\textasciitilde 3\}}.
+  \item As dicas e o gabarito saem no fim. Para pô-los em outro lugar, chame \cs{printtips} e
+    \cs{printanswers}.
+  \item Não use \cs{verb} dentro das peças.
+\end{itemize}
+
+\section{Os tipos de folha}
+
+\subsection{\texttt{worksheet}: o aluno resolve, o tutor comenta}
+
+O aluno escreve à esquerda, e o tutor corrige à direita. Depois da entrega, a versão
+\texttt{-solution} pode ir para a turma, e por isso vale escrever os comentários pensando no aluno. Se
+houver mais de uma questão, cada uma ocupa uma folha.
+
+\begin{center}
+  \sheet{worksheet}{330}\hfill\sheet{worksheet-solution}{330}
+\end{center}
+
+\subsection{\texttt{guide}: o roteiro da sessão}
+
+Os alunos trabalham enquanto o tutor tira dúvidas. As dicas ficam em outra página, para quem quiser
+tentar antes de olhar. Impresso em frente e verso, um roteiro de uma página leva as dicas no verso.
+
+\begin{center}
+  \sheet{guide}{520}\hfill\sheet[2]{guide}{520}
+\end{center}
+
+\subsection{\texttt{list}: a lista de exercícios}
+
+Funciona como o \texttt{guide}, mas as dicas e o gabarito vêm logo depois das questões.
+
+\begin{center}
+  \sheet{list}{400}\hfill\sheet{list-solution}{400}
+\end{center}
+
+\section{Notas de aula}
+
+A opção \texttt{notes} traz três caixas. Ela gera um PDF só, e as resoluções dos exemplos sempre
+aparecem.
+
+\begin{code}
+\begin{statementbox}{Segunda lei de Newton}
+  Uma definição ou um resultado importante.
+\end{statementbox}
+
+\begin{example}{Bloco no plano}{plano}
+  Enunciado do exemplo.
+  \begin{solution}
+    Resolução.
+  \end{solution}
+\end{example}
+
+\begin{questionsbox}[Durante a sessão]
+  \questionsfrom{guide}
+\end{questionsbox}
+\end{code}
+
+O segundo argumento de \env{example} é um rótulo: cite o exemplo com
+\cs{ref}\texttt{\{example:plano\}}. Para impedir que uma \env{statementbox} se divida entre
+páginas, ponha \texttt{[breakable=false]} antes do título. O resultado do código acima:
+
+\begin{statementbox}[breakable=false]{Segunda lei de Newton}
+  Uma definição ou um resultado importante.
+\end{statementbox}
+\begin{example}{Bloco no plano}{plano}
+  Enunciado do exemplo.
+  \begin{solution}
+    Resolução.
+  \end{solution}
+\end{example}
+\begin{questionsbox}[Durante a sessão]
+  \questionsfrom{../examples/guide}
+\end{questionsbox}
+
+\subsection{Questões que vêm de outro arquivo}
+
+\cs{questionsfrom}\texttt{\{guide\}} lê o \texttt{guide.tex} e copia \textbf{só os enunciados}, com a
+mesma numeração. Dicas e respostas ficam de fora. Se você mudar o roteiro, as notas mudam na próxima
+compilação. Assim, o aluno sabe de antemão o que será feito na sessão e o que irá para casa.
+
+Há três cuidados:
+\begin{itemize}[nosep]
+  \item \cs{begin}\texttt{\{question\}} e \cs{end}\texttt{\{question\}} precisam estar no começo da
+    linha; espaços antes não atrapalham.
+  \item Comandos que você definiu no preâmbulo do roteiro precisam existir também nas notas.
+  \item O nome vai sem \texttt{.tex} e é relativo à pasta das notas.
+\end{itemize}
+
+\section{Figuras}
+
+O TikZ e o \texttt{tikzphysics} já vêm carregados, e a classe padroniza escala, setas e eixos. Esses
+padrões estão no \texttt{tut-tikz.sty}, que também funciona em qualquer documento, com
+\cs{usepackage}\texttt{\{tut-tikz\}}.
+
+\subsection{Eixos e vetores}
+
+\cs{SetAxes} desenha os eixos e cria o ponto \texttt{(O)} na origem. O estilo \texttt{vector} faz a
+seta de um vetor.
+
+\begin{demo}[0.56]
+\begin{tikzpicture}[unit=8mm]
+  \SetAxes[min=-1, max=4]
+  \draw[vector, blue] (O) -- (3,1)
+    node[right] {$\vec A$};
+  \draw[vector, orange] (O) -- (1,3)
+    node[right] {$\vec B$};
+\end{tikzpicture}
+\end{demo}
+
+\begin{demo}[0.56]
+\begin{tikzpicture}[unit=8mm]
+  \SetAxes[xmin=-.5, xmax=5, ymin=-.5,
+    ymax=3, grid=false,
+    xlabel=$t$, ylabel=$v$]
+  \draw[very thick, blue]
+    (0,.6) node[left] {$v_0$} -- (4,2.4);
+\end{tikzpicture}
+\end{demo}
+
+\begin{demo}[0.56]
+\begin{tikzpicture}[space]
+  \SetPerspectiveAxes[max=2.5]
+  \draw[vector, blue] (O) -- (1.5,1.5,2)
+    node[right] {$\vec r$};
+  \draw[dashed]
+    (1.5,1.5,2) -- (1.5,1.5,0) -- (O);
+\end{tikzpicture}
+\end{demo}
+
+\noindent
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \toprule
+  \textbf{Opção dos eixos} & \textbf{O que faz} \\ \midrule
+  \texttt{xmin}, \texttt{xmax}, \texttt{ymin}... & Limites de cada eixo \\
+  \texttt{min}, \texttt{max} & Limites de todos os eixos de uma vez \\
+  \texttt{xlabel}, \texttt{ylabel}, \texttt{zlabel} & Nomes dos eixos \\
+  \texttt{grid=false} & Tira a malha (só em \cs{SetAxes}) \\
+  \texttt{step} & Espaçamento da malha \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Escala}
+
+No TikZ, uma coordenada sem unidade vale 1\,cm. Para mudar isso em uma figura, use
+\texttt{[unit=8mm]} ou, em 3D, \texttt{[space=8mm]}. Para o documento todo, escreva
+\cs{tikzset}\texttt{\{unit=8mm\}} no preâmbulo. Dois avisos:
+
+\begin{itemize}[nosep]
+  \item Só as coordenadas aceitam número puro. \texttt{minimum width=1} vale 1\,\textbf{pt}: em blocos
+    e polias, escreva a unidade.
+  \item Não ponha \texttt{unit} em \texttt{every picture}, porque isso quebra o \texttt{pgfplots}.
+\end{itemize}
+
+\subsection{Peças de mecânica}
+
+Blocos, molas e polias são do \texttt{tikzphysics}, que tem manual próprio. Aqui, as setas
+\texttt{force}, \texttt{velocity}, \texttt{acceleration} e \texttt{torque} obedecem à cor escolhida.
+
+\begin{demo}[0.56]
+\begin{tikzpicture}
+  \fill[pattern=north east lines]
+    (-1,-.2) rectangle (3.4,0);
+  \draw[thick] (-1,0) -- (3.4,0);
+  \node[block, anchor=south] (B)
+    at (.5,0) {$m$};
+  \draw[force, orange] (B.north)
+    -- ++(0,1) node[right] {$\vec N$};
+  \draw[velocity, blue] (B.east)
+    -- ++(1.2,0) node[above] {$\vec v$};
+\end{tikzpicture}
+\end{demo}
+
+\subsection{Figura ao lado do texto}
+
+\begin{code}
+\begin{sidefigure}[0.35]{%
+  \begin{tikzpicture} ... \end{tikzpicture}}
+  O texto que fica à direita da figura.
+\end{sidefigure}
+\end{code}
+
+O número é a fração da largura que a figura ocupa.
+
+\subsection{Gráficos de funções}
+
+Com a opção \texttt{plot}, a classe carrega o \texttt{pgfplots}:
+\cs{documentclass}\texttt{[list, plot]\{tut\}}.
+
+\section{Cores}
+
+A paleta foi pensada para quem tem daltonismo:
+
+\medskip
+\begin{center}
+  \begin{tabular}{llll}
+    \swatch{blue} & \swatch{orange} & \swatch{darkblue} & \swatch{darkred} \\[1ex]
+    \swatch{red} & \swatch{green} & \swatch{yellow} & \swatch{pink} \\[1ex]
+    \swatch{lavanda} & \swatch{lightblue} & \swatch{accentcolor} &
+  \end{tabular}
+\end{center}
+\medskip
+
+Os nomes \texttt{red}, \texttt{green}, \texttt{blue}, \texttt{yellow}, \texttt{orange} e \texttt{pink}
+substituem as cores comuns do LaTeX.
+
+\begin{statementbox}[breakable=false]{Que cores usar juntas}
+  Simulamos protanopia, deuteranopia e tritanopia. \textbf{As quatro da primeira linha continuam
+  distintas entre si.} Para duas cores, prefira \texttt{blue} e \texttt{orange}.
+\end{statementbox}
+
+Evite como par: \texttt{red} e \texttt{green}; \texttt{red} e \texttt{orange}; \texttt{green} e
+\texttt{orange}; \texttt{green} e \texttt{yellow}; \texttt{orange} e \texttt{pink}; \texttt{blue} e
+\texttt{lavanda}; \texttt{blue} e \texttt{lightblue}. O \texttt{yellow} tem pouco contraste no papel
+branco: use-o para preencher, não em texto ou linhas finas. Sempre que der, diferencie também por
+rótulo ou tracejado.
+
+\section{Bibliografia}
+
+Ponha os arquivos \texttt{.bib} em \texttt{bib/} e use a opção \texttt{bib}. O \texttt{latexmk} chama o
+\texttt{biber} sozinho.
+
+\begin{code}
+\documentclass[notes, bib]{tut}
+\addbibresource{referencias.bib}
+...
+Veja \cite{moyses1}. Ou, com o lugar exato: \cite[cap.~3]{moyses1}.
+...
+\printbibliography
+\end{code}
+
+Se as notas copiam questões que têm \cs{cite}, elas também precisam dessas duas linhas. Em \texttt{list}
+e \texttt{guide}, chame \cs{printanswers} antes de \cs{printbibliography} para o gabarito vir primeiro.
+
+\section{Ajustar ao seu gosto}
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}X l@{}}
+  \toprule
+  \textbf{Para mudar} & \textbf{Edite} \\ \midrule
+  Disciplina, autor, período & \texttt{class/tut-config.tex} \\
+  Cores e cor das resoluções (\texttt{solutioncolor}) & \texttt{class/tut.cls}, parte 3 \\
+  Formato do título e nomes dos tipos & \texttt{class/tut.cls}, parte 4 \\
+  Caixas das notas & \texttt{class/tut-boxes.def} \\
+  Setas, eixos e escala das figuras & \texttt{class/tut-tikz.sty} \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+Qualquer opção que a classe não conheça, como \texttt{12pt}, é repassada à classe \texttt{article}.
+
+\section{Quando algo dá errado}
+
+\medskip\noindent
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.36\linewidth} >{\raggedright\arraybackslash}X@{}}
+  \toprule
+  \textbf{Sintoma} & \textbf{O que fazer} \\ \midrule
+  \texttt{Compile com LuaLaTeX} & O editor está usando outro programa. Escolha \texttt{latexmk} ou
+    LuaLaTeX. \\[.6ex]
+  \texttt{tut.cls not found} & Falta o \texttt{latexmkrc} na pasta do documento. Copie o de
+    \texttt{examples/}. \\[.6ex]
+  \texttt{tikzphysics.sty not found} & Atualize a distribuição TeX ou baixe o pacote do CTAN. \\[.6ex]
+  \texttt{Falta o tipo de documento} & Ponha \texttt{worksheet}, \texttt{guide}, \texttt{list} ou
+    \texttt{notes} nas opções. \\[.6ex]
+  Só sai a folha do aluno & O editor não está usando o \texttt{latexmk}. Nas \texttt{notes}, é assim
+    mesmo. \\[.6ex]
+  \texttt{Nao achei}, em \cs{questionsfrom} & O nome vai sem \texttt{.tex} e é relativo à
+    pasta das notas. \\[.6ex]
+  Uma questão não aparece nas notas & \cs{begin}\texttt{\{question\}} não está no começo da linha. \\
+  \bottomrule
+\end{tabularx}
+
+\end{document}
