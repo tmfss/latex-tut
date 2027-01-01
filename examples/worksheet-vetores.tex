@@ -1,0 +1,59 @@
+\documentclass[worksheet]{tut}
+
+\docnumber{1}
+\title{Vetores}
+
+\begin{document}
+\maketitle
+
+\begin{question}
+  Demonstre que, se $\vec v$ e $\vec u$ são ortogonais, então
+  $\vec v\cdot\vec u = 0$. Com isso, explique, \textbf{sem fazer contas}, por que
+  $\vec v\cdot(\vec v\times\vec u) = 0$ para qualquer par $\vec v$, $\vec u$.
+  Finalmente, discuta o significado geométrico de $\vec v\cdot\vec u$ e de
+  $\vec v\times\vec u$.
+
+  \tip{Qual é o ângulo entre dois vetores ortogonais?}
+  \tip{Para onde aponta $\vec v\times\vec u$, em relação a $\vec v$?}
+
+  \comment{O produto escalar é um \textbf{número}; o vetorial é um
+    \textbf{vetor}. A notação precisa deixar isso claro: $0$ e $\vec 0$ são coisas diferentes.}
+  \comment{Se $\vec v$ e $\vec u$ são paralelos, $\vec v\times\vec u=\vec 0$. O
+    argumento da mão direita não se aplica, mas a segunda parte continua valendo.}
+  \comment{Abrir em componentes também demonstra a segunda parte, mas o enunciado
+    pede o argumento geométrico.}
+
+  \begin{solution}
+    \textbf{1.} Pela definição, sendo $\theta$ o ângulo entre os vetores,
+    \[ \vec v\cdot\vec u = |\vec v|\,|\vec u|\cos\theta . \]
+    Se são ortogonais, $\theta = 90^\circ$ e $\cos\theta = 0$. Logo,
+    $\vec v\cdot\vec u = 0$.
+
+    \medskip\noindent
+    \textbf{2.} Pela regra da mão direita, $\vec v\times\vec u$ é perpendicular ao
+    plano de $\vec v$ e $\vec u$. Em particular, é ortogonal a $\vec v$. Pelo item
+    anterior, o produto escalar entre os dois é zero.
+
+    \medskip\noindent
+    \textbf{3.} O termo $|\vec v|\cos\theta$ é a projeção de $\vec v$ na direção de
+    $\vec u$. Assim, $\vec v\cdot\vec u$ mede quanto um vetor contribui na direção
+    do outro.
+    \begin{center}
+      \begin{tikzpicture}[thick]
+        \coordinate (O) at (0,0);
+        \coordinate (U) at (4,0);
+        \coordinate (V) at (2.4,1.6);
+        \draw[dashed] (V) -- (2.4,0);
+        \draw[->, blue]  (O) -- (U) node[right] {$\vec u$};
+        \draw[->, orange] (O) -- (V) node[above] {$\vec v$};
+        \pic[draw, angle radius=7mm, angle eccentricity=1.4, "$\theta$"] {angle=U--O--V};
+        \draw[|-|] (0,-.35) -- node[below] {$|\vec v|\cos\theta$} (2.4,-.35);
+      \end{tikzpicture}
+    \end{center}
+    Já o módulo $|\vec v\times\vec u| = |\vec v|\,|\vec u|\sin\theta$ é a área do
+    paralelogramo formado pelos dois vetores. A direção de $\vec v\times\vec u$ é a
+    normal a esse paralelogramo.
+  \end{solution}
+\end{question}
+
+\end{document}

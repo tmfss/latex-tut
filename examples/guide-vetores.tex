@@ -1,0 +1,108 @@
+\documentclass[guide]{tut}
+
+\docnumber{1}
+\title{Vetores}
+
+\begin{document}
+\maketitle
+
+\begin{question}[Ângulo pelos dois produtos]
+  O produto escalar de $\vec a$ e $\vec b$ vale $\alpha$, e o módulo do produto
+  vetorial vale $\beta$. Em função de $\alpha$ e $\beta$, quanto vale o ângulo
+  entre os vetores?
+
+  \tip{Escreva $\alpha$ e $\beta$ em função dos módulos e do ângulo $\theta$.}
+  \tip{Você não conhece os módulos. Que operação entre $\alpha$ e $\beta$ se livra deles?}
+  \answer{$\tan\theta = \beta/\alpha$}
+  \comment{Pergunte o que muda se $\alpha<0$. O ângulo fica entre $90^\circ$ e
+    $180^\circ$, mas a calculadora devolve um valor negativo: é preciso somar $180^\circ$.}
+  \begin{solution}
+    Como $\alpha = |\vec a||\vec b|\cos\theta$ e $\beta = |\vec a||\vec b|\sin\theta$,
+    dividindo uma pela outra os módulos se cancelam: $\beta/\alpha = \tan\theta$.
+  \end{solution}
+\end{question}
+
+\begin{question}[Soma e diferença]
+  Os vetores $\vec a$ e $\vec b$ têm o mesmo módulo, e $\vec a \neq \pm\vec b$. Quanto
+  vale o ângulo entre $\vec a+\vec b$ e $\vec a-\vec b$? Explique também com um desenho.
+
+  \tip{Que produto entre dois vetores informa o ângulo entre eles?}
+  \tip{Use a propriedade distributiva em $(\vec a+\vec b)\cdot(\vec a-\vec b)$.}
+  \answer{$90^\circ$}
+  \comment{No desenho, $\vec a+\vec b$ e $\vec a-\vec b$ são as diagonais de um
+    losango, que são perpendiculares.}
+  \begin{solution}
+    $(\vec a+\vec b)\cdot(\vec a-\vec b) = \vec a\cdot\vec a - \vec a\cdot\vec b
+      + \vec b\cdot\vec a - \vec b\cdot\vec b = |\vec a|^2 - |\vec b|^2 = 0$, porque os
+    módulos são iguais. Como nenhum dos dois é nulo, são ortogonais.
+  \end{solution}
+\end{question}
+
+\begin{question}[Diagonais do cubo]\label{q:cubo}
+  \begin{sidefigure}[0.36]{%
+    \begin{tikzpicture}[scale=2.1, x={(-.52cm,-.22cm)}, y={(1cm,0cm)}, z={(0cm,1cm)}, thick]
+      \draw[dashed] (0,0,0) -- (1,0,0)  (0,0,0) -- (0,1,0)  (0,0,0) -- (0,0,1);
+      \draw[->] (1,0,0) -- (1.6,0,0) node[left]  {$x$};
+      \draw[->] (0,1,0) -- (0,1.4,0) node[right] {$y$};
+      \draw[->] (0,0,1) -- (0,0,1.4) node[above] {$z$};
+      \draw (1,0,0) -- (1,1,0) -- (1,1,1) -- (1,0,1) -- cycle
+        (0,0,1) -- (0,1,1) -- (1,1,1) (0,0,1) -- (1,0,1) (0,1,1) -- (0,1,0) -- (1,1,0);
+      \draw[->, orange]    (0,0,0) -- (1,1,1);
+      \draw[->, blue] (0,0,0) -- (0,1,1);
+      \fill (0,0,0) circle (.6pt) node[below right] {$a$}
+            (0,0,1) circle (.6pt) node[above left]  {$b$}
+            (0,1,1) circle (.6pt) node[above right] {$c$}
+            (1,1,1) circle (.6pt) node[above left]  {$d$};
+    \end{tikzpicture}}
+    Um cubo tem um vértice na origem e três arestas sobre os eixos. Use vetores para calcular:
+    \begin{enumerate}[label=\alph*), nosep]
+      \item o ângulo entre a aresta $ab$ e a diagonal principal $ad$;
+      \item o ângulo entre a diagonal de face $ac$ e a diagonal principal $ad$.
+      \item Por que os resultados valem para um cubo de qualquer tamanho?
+    \end{enumerate}
+  \end{sidefigure}
+
+  \tip{Chame a aresta de $\ell$ e escreva $\overrightarrow{ab}$, $\overrightarrow{ac}$ e $\overrightarrow{ad}$ com
+    $\hat\imath$, $\hat\jmath$ e $\hat k$.}
+  \tip{Para ir de $a$ até $d$, anda-se uma aresta em cada direção.}
+  \tip{Calcule o produto escalar de duas maneiras: por componentes e por módulos e ângulo.}
+  \answer{a) $\cos\theta_1 = 1/\sqrt3$, $\theta_1\approx 54{,}7^\circ$;\enspace
+    b) $\cos\theta_2 = 2/\sqrt6$, $\theta_2\approx 35{,}3^\circ$;\enspace
+    c) $\ell$ se cancela.}
+  \comment{Os dois ângulos somam $90^\circ$, e não é coincidência: $ad$ é a soma de $ac$
+    com uma aresta perpendicular a $ac$. Peça que achem esse triângulo na figura.}
+  \begin{solution}
+    $\overrightarrow{ab}=\ell\hat k$,\enspace $\overrightarrow{ac}=\ell(\hat\jmath+\hat k)$,\enspace
+    $\overrightarrow{ad}=\ell(\hat\imath+\hat\jmath+\hat k)$, com módulos $\ell$, $\ell\sqrt2$ e
+    $\ell\sqrt3$. Então
+    \[
+      \cos\theta_1=\frac{\overrightarrow{ab}\cdot\overrightarrow{ad}}{|\overrightarrow{ab}||\overrightarrow{ad}|}
+        =\frac{\ell^2}{\ell\cdot\ell\sqrt3}=\frac1{\sqrt3},
+      \qquad
+      \cos\theta_2=\frac{\overrightarrow{ac}\cdot\overrightarrow{ad}}{|\overrightarrow{ac}||\overrightarrow{ad}|}
+        =\frac{2\ell^2}{\ell\sqrt2\cdot\ell\sqrt3}=\frac2{\sqrt6}.
+    \]
+  \end{solution}
+\end{question}
+
+\begin{question}[Helicóptero]
+  Um helicóptero sai do hangar e percorre $100\,\mathrm{m}$ em uma pista para o Sul. Depois,
+  percorre $100\,\mathrm{m}$ em outra pista, para o Leste, de onde sobe verticalmente até
+  $100\,\mathrm{m}$ de altitude. Calcule: a) o módulo do deslocamento total; b) o ângulo de
+  elevação em relação ao solo, visto do hangar; c) a direção da projeção do deslocamento no solo.
+
+  \tip{Escolha três eixos e escreva o deslocamento como soma de três vetores.}
+  \tip{Compare esta situação com a da questão \ref{q:cubo}.}
+  \answer{a) $173\,\mathrm{m}$;\enspace b) $35{,}3^\circ$;\enspace c) Sudeste ($45^\circ$)}
+  \comment{É o mesmo cubo da questão \ref{q:cubo}, com $\ell=100\,\mathrm{m}$: o ângulo de
+    elevação é igual ao $\theta_2$ de lá.}
+  \begin{solution}
+    Com $\hat\imath$ para o Sul, $\hat\jmath$ para o Leste e $\hat k$ para cima,
+    $\vec d = 100(\hat\imath+\hat\jmath+\hat k)\,\mathrm{m}$. Assim,
+    $|\vec d| = 100\sqrt3\approx173\,\mathrm{m}$. A projeção no solo,
+    $100(\hat\imath+\hat\jmath)\,\mathrm{m}$, aponta para o Sudeste e tem módulo
+    $100\sqrt2\,\mathrm{m}$. Logo, $\tan\varphi = 1/\sqrt2$ e $\varphi\approx35{,}3^\circ$.
+  \end{solution}
+\end{question}
+
+\end{document}

@@ -1,0 +1,552 @@
+\documentclass[notes]{tut}
+\NewDocumentCommand{\DrawBike}{ O{(0,0)}}{
+    \coordinate (bike) at #1;
+    \draw[blue,very thick] (bike) circle (0.25);
+    \draw[blue,very thick] ([shift={(1,0)}]bike) circle (0.25);
+    \draw[blue,very thick] ([shift={(0.5,0)}]bike) circle (0.12);
+    \draw[blue,very thick]  (bike) -- 
+                            ([shift={(0.5,0)}]bike) --
+                            ([shift={(0.9,0.4)}]bike) --
+                            ([shift={(0.4,0.4)}]bike) --
+                            cycle;
+    \draw[blue,very thick] ([shift={(0.5,0)}]bike) -- ([shift={(0.35,0.6)}]bike);
+    \draw[blue,very thick, rounded corners=0.5pt] ([shift={(0.32,0.6)}]bike) rectangle ([shift={(0.5,0.68)}]bike);
+    \draw[blue,very thick]  ([shift={(1,0)}]bike) -- 
+                            ([shift={(0.9,0.4)}]bike) --
+                            ([shift={(0.9,0.6)}]bike);
+    \draw[blue,very thick]  ([shift={(0.8,0.7)}]bike) parabola bend ([shift={(0.9,0.6)}]bike) ([shift={(0.75,0.55)}]bike);
+
+}
+
+\usetikzlibrary{perspective,3d}
+\makeatletter
+% Estado inicial: matriz identidade 3x3 e translação nula
+\def\cub@rxx{1}\def\cub@rxy{0}\def\cub@rxz{0}
+\def\cub@ryx{0}\def\cub@ryy{1}\def\cub@ryz{0}
+\def\cub@rzx{0}\def\cub@rzy{0}\def\cub@rzz{1}
+\def\cub@tx{0}\def\cub@ty{0}\def\cub@tz{0}
+
+% Multiplicação à direita: R_novo = R_atual * A (mantém a convenção do TikZ)
+\def\cub@matmul{%
+  \pgfmathsetmacro{\cub@nrxx}{\cub@rxx*\cub@axx + \cub@rxy*\cub@ayx + \cub@rxz*\cub@azx}%
+  \pgfmathsetmacro{\cub@nrxy}{\cub@rxx*\cub@axy + \cub@rxy*\cub@ayy + \cub@rxz*\cub@azy}%
+  \pgfmathsetmacro{\cub@nrxz}{\cub@rxx*\cub@axz + \cub@rxy*\cub@ayz + \cub@rxz*\cub@azz}%
+  \pgfmathsetmacro{\cub@nryx}{\cub@ryx*\cub@axx + \cub@ryy*\cub@ayx + \cub@ryz*\cub@azx}%
+  \pgfmathsetmacro{\cub@nryy}{\cub@ryx*\cub@axy + \cub@ryy*\cub@ayy + \cub@ryz*\cub@azy}%
+  \pgfmathsetmacro{\cub@nryz}{\cub@ryx*\cub@axz + \cub@ryy*\cub@ayz + \cub@ryz*\cub@azz}%
+  \pgfmathsetmacro{\cub@nrzx}{\cub@rzx*\cub@axx + \cub@rzy*\cub@ayx + \cub@rzz*\cub@azx}%
+  \pgfmathsetmacro{\cub@nrzy}{\cub@rzx*\cub@axy + \cub@rzy*\cub@ayy + \cub@rzz*\cub@azy}%
+  \pgfmathsetmacro{\cub@nrzz}{\cub@rzx*\cub@axz + \cub@rzy*\cub@ayz + \cub@rzz*\cub@azz}%
+  \let\cub@rxx\cub@nrxx \let\cub@rxy\cub@nrxy \let\cub@rxz\cub@nrxz
+  \let\cub@ryx\cub@nryx \let\cub@ryy\cub@nryy \let\cub@ryz\cub@nryz
+  \let\cub@rzx\cub@nrzx \let\cub@rzy\cub@nrzy \let\cub@rzz\cub@nrzz
+}
+
+\def\cub@setmatrix#1,#2,#3,#4,#5,#6,#7,#8,#9\relax{%
+  \pgfmathsetmacro{\cub@axx}{#1}\pgfmathsetmacro{\cub@axy}{#2}\pgfmathsetmacro{\cub@axz}{#3}%
+  \pgfmathsetmacro{\cub@ayx}{#4}\pgfmathsetmacro{\cub@ayy}{#5}\pgfmathsetmacro{\cub@ayz}{#6}%
+  \pgfmathsetmacro{\cub@azx}{#7}\pgfmathsetmacro{\cub@azy}{#8}\pgfmathsetmacro{\cub@azz}{#9}%
+  \cub@matmul
+}
+
+\def\cub@addshift(#1,#2,#3){%
+  \pgfmathsetmacro{\cub@dx}{#1}%
+  \pgfmathsetmacro{\cub@dy}{#2}%
+  \pgfmathsetmacro{\cub@dz}{#3}%
+  \pgfmathsetmacro{\cub@tx}{\cub@tx + \cub@rxx*\cub@dx + \cub@rxy*\cub@dy + \cub@rxz*\cub@dz}%
+  \pgfmathsetmacro{\cub@ty}{\cub@ty + \cub@ryx*\cub@dx + \cub@ryy*\cub@dy + \cub@ryz*\cub@dz}%
+  \pgfmathsetmacro{\cub@tz}{\cub@tz + \cub@rzx*\cub@dx + \cub@rzy*\cub@dy + \cub@rzz*\cub@dz}%
+}
+
+\tikzset{
+  every cuboid face/.style={},
+  cuboid draw/.style={every cuboid face/.append style={draw=#1, line join=round}},
+  cuboid draw/.default=black,
+  cuboid reset/.code={%
+    \def\cub@rxx{1}\def\cub@rxy{0}\def\cub@rxz{0}%
+    \def\cub@ryx{0}\def\cub@ryy{1}\def\cub@ryz{0}%
+    \def\cub@rzx{0}\def\cub@rzy{0}\def\cub@rzz{1}%
+    \def\cub@tx{0}\def\cub@ty{0}\def\cub@tz{0}%
+  },
+  cuboid matrix/.code={\cub@setmatrix#1\relax},
+  cuboid shift/.code={\cub@addshift#1},
+  cuboid rotate x/.code={%
+    \pgfmathsetmacro{\cub@c}{cos(#1)}\pgfmathsetmacro{\cub@s}{sin(#1)}%
+    \def\cub@axx{1}\def\cub@axy{0}\def\cub@axz{0}%
+    \def\cub@ayx{0}\let\cub@ayy\cub@c\pgfmathsetmacro{\cub@ayz}{-\cub@s}%
+    \def\cub@azx{0}\let\cub@azy\cub@s\let\cub@azz\cub@c
+    \cub@matmul
+  },
+  cuboid rotate y/.code={%
+    \pgfmathsetmacro{\cub@c}{cos(#1)}\pgfmathsetmacro{\cub@s}{sin(#1)}%
+    \let\cub@axx\cub@c\def\cub@axy{0}\let\cub@axz\cub@s
+    \def\cub@ayx{0}\def\cub@ayy{1}\def\cub@ayz{0}%
+    \pgfmathsetmacro{\cub@azx}{-\cub@s}\def\cub@azy{0}\let\cub@azz\cub@c
+    \cub@matmul
+  },
+  cuboid rotate z/.code={%
+    \pgfmathsetmacro{\cub@c}{cos(#1)}\pgfmathsetmacro{\cub@s}{sin(#1)}%
+    \let\cub@axx\cub@c\pgfmathsetmacro{\cub@axy}{-\cub@s}\def\cub@axz{0}%
+    \let\cub@ayx\cub@s\let\cub@ayy\cub@c\def\cub@ayz{0}%
+    \def\cub@azx{0}\def\cub@azy{0}\def\cub@azz{1}%
+    \cub@matmul
+  },
+}
+
+% Transforma o vértice em 3D antes de projetar com tpp cs
+\def\cub@defvertex#1#2#3#4{%
+  \pgfmathsetmacro{\cub@px}{\cub@rxx*(#2) + \cub@rxy*(#3) + \cub@rxz*(#4) + \cub@tx}%
+  \pgfmathsetmacro{\cub@py}{\cub@ryx*(#2) + \cub@ryy*(#3) + \cub@ryz*(#4) + \cub@ty}%
+  \pgfmathsetmacro{\cub@pz}{\cub@rzx*(#2) + \cub@rzy*(#3) + \cub@rzz*(#4) + \cub@tz}%
+  \coordinate (#1) at (tpp cs:x=\cub@px,y=\cub@py,z=\cub@pz);%
+}
+
+% Desenha a face somente se estiver voltada para a câmera (área 2D anti-horária > 0)
+\def\cub@drawface#1#2#3#4#5#6#7{%
+  \pgfpointanchor{#1}{center}\edef\cub@txa{\the\pgf@x}\edef\cub@tya{\the\pgf@y}%
+  \pgfmathsetmacro{\cub@xA}{\cub@txa * 0.035146}\pgfmathsetmacro{\cub@yA}{\cub@tya * 0.035146}%
+  \pgfpointanchor{#2}{center}\edef\cub@txb{\the\pgf@x}\edef\cub@tyb{\the\pgf@y}%
+  \pgfmathsetmacro{\cub@xB}{\cub@txb * 0.035146}\pgfmathsetmacro{\cub@yB}{\cub@tyb * 0.035146}%
+  \pgfpointanchor{#3}{center}\edef\cub@txc{\the\pgf@x}\edef\cub@tyc{\the\pgf@y}%
+  \pgfmathsetmacro{\cub@xC}{\cub@txc * 0.035146}\pgfmathsetmacro{\cub@yC}{\cub@tyc * 0.035146}%
+  \pgfpointanchor{#4}{center}\edef\cub@txd{\the\pgf@x}\edef\cub@tyd{\the\pgf@y}%
+  \pgfmathsetmacro{\cub@xD}{\cub@txd * 0.035146}\pgfmathsetmacro{\cub@yD}{\cub@tyd * 0.035146}%
+  \pgfmathsetmacro{\cub@area}{%
+    ((\cub@xB - \cub@xA)*(\cub@yC - \cub@yA) - (\cub@yB - \cub@yA)*(\cub@xC - \cub@xA)
+   + (\cub@xC - \cub@xA)*(\cub@yD - \cub@yA) - (\cub@yC - \cub@yA)*(\cub@xD - \cub@xA))
+    * \cub@orient}%
+  \ifdim\cub@area pt > 0.0001pt
+    \pgfmathsetmacro{\cub@wnx}{\cub@orient*(\cub@rxx*(#5) + \cub@rxy*(#6) + \cub@rxz*(#7))}%
+    \pgfmathsetmacro{\cub@wny}{\cub@orient*(\cub@ryx*(#5) + \cub@ryy*(#6) + \cub@ryz*(#7))}%
+    \pgfmathsetmacro{\cub@wnz}{\cub@orient*(\cub@rzx*(#5) + \cub@rzy*(#6) + \cub@rzz*(#7))}%
+    \pgfmathsetmacro{\cub@nlen}{max(0.001, sqrt(\cub@wnx*\cub@wnx + \cub@wny*\cub@wny + \cub@wnz*\cub@wnz))}%
+    \pgfmathsetmacro{\cub@shade}{min(95, max(5, 48 - (8*\cub@wnx - 23*\cub@wny + 8*\cub@wnz)/\cub@nlen))}%
+    \fill[blue!\cub@shade!white, every cuboid face]
+      (#1) -- (#2) -- (#3) -- (#4) -- cycle;%
+  \fi
+}
+
+% Uso: \simplecuboid[<opções>]{dx}{dy}{dz}
+\newcommand\simplecuboid[4][]{%
+  \begin{scope}[#1]
+    \pgfmathsetmacro{\cub@xmin}{min(0,#2)}%
+    \pgfmathsetmacro{\cub@xmax}{max(0,#2)}%
+    \pgfmathsetmacro{\cub@ymin}{min(0,#3)}%
+    \pgfmathsetmacro{\cub@ymax}{max(0,#3)}%
+    \pgfmathsetmacro{\cub@zmin}{min(0,#4)}%
+    \pgfmathsetmacro{\cub@zmax}{max(0,#4)}%
+    \pgfmathsetmacro{\cub@det}{%
+      \cub@rxx*(\cub@ryy*\cub@rzz - \cub@ryz*\cub@rzy)
+     -\cub@rxy*(\cub@ryx*\cub@rzz - \cub@ryz*\cub@rzx)
+     +\cub@rxz*(\cub@ryx*\cub@rzy - \cub@ryy*\cub@rzx)}%
+    \pgfmathsetmacro{\cub@orient}{ifthenelse(\cub@det < 0, -1, 1)}%
+    \cub@defvertex{cub@v000}{\cub@xmin}{\cub@ymin}{\cub@zmin}%
+    \cub@defvertex{cub@v100}{\cub@xmax}{\cub@ymin}{\cub@zmin}%
+    \cub@defvertex{cub@v010}{\cub@xmin}{\cub@ymax}{\cub@zmin}%
+    \cub@defvertex{cub@v110}{\cub@xmax}{\cub@ymax}{\cub@zmin}%
+    \cub@defvertex{cub@v001}{\cub@xmin}{\cub@ymin}{\cub@zmax}%
+    \cub@defvertex{cub@v101}{\cub@xmax}{\cub@ymin}{\cub@zmax}%
+    \cub@defvertex{cub@v011}{\cub@xmin}{\cub@ymax}{\cub@zmax}%
+    \cub@defvertex{cub@v111}{\cub@xmax}{\cub@ymax}{\cub@zmax}%
+    \cub@drawface{cub@v001}{cub@v101}{cub@v111}{cub@v011}{0}{0}{1}%   +z
+    \cub@drawface{cub@v000}{cub@v010}{cub@v110}{cub@v100}{0}{0}{-1}%  -z
+    \cub@drawface{cub@v000}{cub@v100}{cub@v101}{cub@v001}{0}{-1}{0}%  -y
+    \cub@drawface{cub@v010}{cub@v011}{cub@v111}{cub@v110}{0}{1}{0}%   +y
+    \cub@drawface{cub@v000}{cub@v001}{cub@v011}{cub@v010}{-1}{0}{0}%  -x
+    \cub@drawface{cub@v100}{cub@v110}{cub@v111}{cub@v101}{1}{0}{0}%   +x
+  \end{scope}%
+}
+\makeatother
+
+
+
+\docnumber{1}
+\title{Vetores}
+
+\begin{document}
+\maketitle
+
+\section{Grandezas físicas}
+
+\begin{statementbox}{Grandezas vetoriais e escalares}
+  Na física, há dois tipos de grandezas:
+  \begin{itemize}
+    \item \textbf{Escalares:} quantidades que expressam apenas intensidade. Exemplos: massa, energia,
+      comprimento, potência, trabalho.
+    \item \textbf{Vetoriais:} quantidades que expressam, além de intensidade, direção e sentido.
+      Exemplos: deslocamento, velocidade, força, torque.
+  \end{itemize}
+\end{statementbox}
+
+Costumamos chamar as grandezas vetoriais simplesmente de \textbf{vetores}. Podemos representá-los por setas cujos
+comprimentos indicam a intensidade da quantidade em questão. Além disso, os vetores devem ser somados obedecendo à \textbf{regra do paralelogramo}, ilustrada pela figura abaixo:
+
+  \begin{center}
+    \begin{tikzpicture}[very thick]
+    \draw[->, orange] (0,0) -- node[left]  {$\vec A$} (60:3);
+    \draw[->, blue]   (0,0) -- node[below] {$\vec B$} (25:5);
+    \begin{scope}[xshift=6cm]
+      \draw[dashed, thick, blue]   (60:3) -- ([shift=(60:3)]25:5);
+      \draw[dashed, thick, orange]   (25:5) -- ([shift=(25:5)]60:3);
+      \draw[->, orange] (0,0) -- node[left]  {$\vec A$} (60:3);
+    \draw[->, blue]   (0,0) -- node[below] {$\vec B$} (25:5);
+      \draw[->, darkblue] (0,0) -- node[above, sloped] {$\vec A+\vec B$} ([shift=(25:5)]60:3);
+    \end{scope}
+  \end{tikzpicture}\\%
+  \vspace{0.5cm}
+  \begin{minipage}[c]{0.8\textwidth}
+    \indent \textbf{A regra do paralelogramo:} sobrepomos a origem de cada vetor e traçamos o paralelogramo definido pelo par, de modo que a soma corresponde a um vetor cuja intensidade e direção são dadas pela diagonal do paralelogramo, e o sentido, definido a partir da origem comum dos vetores.
+  \end{minipage}
+  \end{center}
+
+
+Vale lembrar que nem tudo o que tem módulo, direção e sentido é um vetor. Para ser vetor, não deve
+importar a \textbf{ordem} dos seus efeitos --- ou seja, podemos somar cada vetor na ordem que bem entendermos! Por exemplo, uma rotação tem módulo (graus), direção (em torno de que eixo) e sentido (horário ou anti-horário), mas não é um vetor. Veja o exemplo abaixo: nos dois casos, o livro passa pelos mesmos processos, apenas em ordens diferentes, e obtemos resultados completamente diferentes.
+
+\begin{center}
+  Rodando primeiro em torno de $x$ e depois de $y$:\\
+
+  \begin{minipage}[c]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[isometric view]
+      \simplecuboid{1.5}{0.5}{2}
+      \coordinate (center) at (0.75, 0, 1.25);
+      \node[darkblue,font=\bfseries,canvas is xz plane at y=0, transform shape, anchor=center, align=center] at (center) {Livro};
+      \SetPerspectiveAxes
+      \draw[thick, red, canvas is yz plane at x=-0.5, <-] (0, 0) arc[start angle=-60, end angle=210, radius=0.5];
+      \node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $x$.};
+    \end{tikzpicture}
+  \end{minipage}%
+  \hfil%
+  \begin{minipage}[c]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[isometric view]
+      \simplecuboid{1.5}{2}{0.5}
+      \coordinate (center) at (0.75, 1.25, 0);
+      \node[darkblue,font=\bfseries,canvas is xy plane at z=0.5, transform shape, anchor=center, align=center] at (center) {Livro};
+      \SetPerspectiveAxes
+      \draw[thick, red, canvas is xz plane at y=-0.5, <-] (0, 0) arc[start angle=-60, end angle=210, radius=0.5];
+      \node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $y$.};
+    \end{tikzpicture}
+  \end{minipage}%
+    \hfil%
+  \begin{minipage}[c]{0.32\textwidth}
+    \centering
+        \begin{tikzpicture}[isometric view]
+      \simplecuboid{0.5}{2}{1.5}
+      \SetPerspectiveAxes
+      \phantom{\node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $x$.};}
+    \end{tikzpicture}
+  \end{minipage}
+
+  Rodando primeiro em torno de $y$ e depois de $x$:\\
+  
+    \begin{minipage}[c]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[isometric view]
+      \simplecuboid{1.5}{0.5}{2}
+      \coordinate (center) at (0.75, 0, 1.25);
+      \node[darkblue,font=\bfseries,canvas is xz plane at y=0, transform shape, anchor=center, align=center] at (center) {Livro};
+      \SetPerspectiveAxes
+      \draw[thick, red, canvas is xz plane at y=-0.5, <-] (0, 0) arc[start angle=-60, end angle=210, radius=0.5];
+      \node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $y$.};
+    \end{tikzpicture}
+  \end{minipage}%
+  \hfil%
+  \begin{minipage}[c]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[isometric view]
+      \simplecuboid{2}{0.5}{1.5}
+      \coordinate (center) at (1.25, 0, 0.75);
+      \node[darkblue,font=\bfseries,canvas is xz plane at y=0, transform shape, rotate=-90, anchor=center, align=center] at (center) {Livro};
+      \SetPerspectiveAxes
+      \draw[thick, red, canvas is yz plane at x=-0.5, <-] (0, 0) arc[start angle=-60, end angle=210, radius=0.5];
+      \node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $x$.};
+    \end{tikzpicture}
+  \end{minipage}%
+    \hfil%
+  \begin{minipage}[c]{0.32\textwidth}
+    \centering
+    \begin{tikzpicture}[isometric view]
+      \simplecuboid{2}{1.5}{0.5}
+      \coordinate (center) at (1.25, 0.75, 0);
+      \node[darkblue,font=\bfseries,canvas is xy plane at z=0.5, transform shape, rotate=-90, anchor=center, align=center] at (center) {Livro};
+      \SetPerspectiveAxes
+      \phantom{\node[anchor=center, align=center, black] at (0,0,-1.5) {$90^\circ$ em torno\\ do eixo $x$.};}
+    \end{tikzpicture}
+  \end{minipage}
+\end{center}
+
+Já no caso do deslocamento de uma bicicleta, fica claro para nós que o resultado (a posição) final não depende da ordem dos processos, como mostra a sequência de figuras abaixo:\\
+
+\begin{center}
+\begin{tikzpicture}
+    \begin{scope}[shift={(-4,0)}]
+        \SetAxes[ymin=-0.5]
+        \draw[orange,vector] (O) -- (60:3)
+          node[midway,above, anchor=south east] {$\vec a$};
+        \DrawBike[(60:3)]
+    \end{scope}
+    \begin{scope}[shift={(4,0)}]
+        \SetAxes[ymin=-0.5]
+        \draw[darkblue,vector] (O) -- (-3,0)
+          node[midway, below, anchor=north] {$\vec b$};
+        \DrawBike[(-3,0)]
+    \end{scope}
+
+    \begin{scope}[shift={(-4,-5)}]
+        \SetAxes[ymin=-0.5]
+        \draw[orange,vector] (O) -- (60:3)
+          node[midway,above, anchor=south east] {$\vec a$};
+        \draw[darkred,vector] (60:3) -- (2,1)
+          node[midway, above, anchor=south west] {$\vec c$};
+        \DrawBike[(2,1)]
+    \end{scope}
+    \begin{scope}[shift={(4,-5)}]
+        \SetAxes[ymin=-0.5]
+        \draw[darkblue,vector] (O) -- (-180:3)
+          node[midway, below, anchor=north] {$\vec b$};
+        \draw[orange,vector] (-180:3) --++ (60:3)
+          node[midway,above, anchor=south east] {$\vec a$};
+        \DrawBike[($(-3,0)+(60:3)$)]
+    \end{scope}
+    \begin{scope}[shift={(-4,-10)}]
+        \SetAxes[ymin=-0.5]
+        \draw[orange,vector] (O) -- (60:3)
+          node[midway,above, anchor=south east] {$\vec a$};
+        \draw[darkred,vector] (60:3) -- (2,1)
+          node[midway, above, anchor=south west] {$\vec c$};
+        \draw[darkblue,vector] (2,1) --++ (-180:3)
+          node[midway, below, anchor=north] {$\vec b$};
+        \DrawBike[(-1,1)]
+        \node at (0,-1) {$\textcolor{orange}{\vec a} + \textcolor{darkred}{\vec c} + \textcolor{darkblue}{\vec b}$};
+    \end{scope}
+    \begin{scope}[shift={(4,-10)}]
+        \SetAxes[ymin=-0.5]
+        \draw[darkblue,vector] (O) -- (-180:3)
+          node[midway, below, anchor=north] {$\vec b$};
+        \draw[orange,vector] (-180:3) --++ (60:3)
+          node[midway,above, anchor=south east] {$\vec a$};
+        \draw[darkred,vector] ($(-3,0)+(60:3)$) -- (-1,1)
+          node[midway, above, anchor=south west] {$\vec c$};
+        \DrawBike[(-1,1)]
+        \node at (0,-1) {$\textcolor{darkblue}{\vec b} + \textcolor{orange}{\vec a} + \textcolor{darkred}{\vec c}$};
+    \end{scope}
+\end{tikzpicture}\\
+\vspace{0.3cm}
+
+Em ambos casos, a bicicleta terminou na mesma coordenada, $(-1,1)$! Embora os deslocamentos tenham sido aplicados em diferentes ordens, levaram ao mesmo resultado.
+\end{center}
+
+
+\section{Sistemas de coordenadas}
+
+Para descrever os fenômenos observados em um referencial, adotamos um \textbf{sistema de coordenadas}, que permite descrever os vetores de maneira mais simples.
+
+Se adotarmos um vetor $\hat\imath$, de módulo 1, com a direção e o sentido do eixo $x$, e um vetor $\hat\jmath$, também de módulo 1, com a direção e o sentido do eixo $y$, podemos descrever qualquer vetor do plano. Em três dimensões, acrescentamos $\hat k$, no eixo $z$.
+
+\begin{center}
+  \begin{tikzpicture}[scale=.5, very thick]
+    \SetAxes[xmin=-10, xmax=10, ymin=-4, ymax=5.4]
+    \foreach \x/\y/\c/\n/\p in {6/4/orange/A/right, -2/4/blue/B/left, -9/-3/darkred/C/left, 3/-3/darkblue/D/right} {
+      \draw[dashed, thin, \c] (\x,0) |- (0,\y);
+      \draw[->, \c] (0,0) -- (\x,\y) node[\p] {$\vec \n$};
+    }
+    \draw[->] (0,0) -- (1,0) node[below right=-2pt] {$\hat\imath$};
+    \draw[->] (0,0) -- (0,1) node[above right=-2pt] {$\hat\jmath$};
+  \end{tikzpicture}
+\end{center}
+\begin{align*}
+  \vec A &= 6\hat\imath+4\hat\jmath, & \vec B &= -2\hat\imath+4\hat\jmath, &
+  \vec C &= -9\hat\imath-3\hat\jmath, & \vec D &= 3\hat\imath-3\hat\jmath.
+\end{align*}
+
+\section{Produto escalar}
+
+Uma medida importante tirada de dois vetores é o \textbf{produto escalar}, que mede quanto cada vetor
+contribui na direção do outro. Para isso, devemos considerar os módulos dos vetores e o ângulo
+$\theta$ entre eles.
+
+\begin{statementbox}{Produto escalar}
+  Dados os vetores $\vec A$ e $\vec B$, definimos o produto escalar entre eles por
+  \[ \vec A\cdot\vec B = |\vec A|\,|\vec B|\cos\theta. \]
+  Em termos das componentes,
+  \[ \vec A\cdot\vec B = A_xB_x+A_yB_y+A_zB_z. \]
+\end{statementbox}
+
+Lemos o símbolo $\vec A\cdot\vec B$ como ``$\vec A$ escalar $\vec B$''. O resultado é um
+\textbf{número}.
+
+\begin{sidefigure}[0.36]{%
+  \begin{tikzpicture}[very thick]
+    \coordinate (O) at (0,0);
+    \coordinate (B) at (4,0);
+    \coordinate (A) at (2.5,1.5);
+    \draw[dashed, thick] (A) -- (2.5,0);
+    \draw[->, blue]   (O) -- (B) node[below] {$\vec B$};
+    \draw[->, orange] (O) -- (A) node[above] {$\vec A$};
+    \pic[draw, thick, angle radius=8mm, angle eccentricity=1.35, "$\theta$"] {angle=B--O--A};
+    \draw[thick, |-|] (0,-.35) -- node[below] {$|\vec A|\cos\theta$} (2.5,-.35);
+  \end{tikzpicture}}
+  Cabe interpretar o produto escalar geometricamente. O termo $|\vec A|\cos\theta$ representa a
+  \textbf{projeção} do vetor $\vec A$ na direção do vetor $\vec B$. Assim, o produto escalar é uma
+  medida da contribuição de $\vec A$ na direção de $\vec B$.
+\end{sidefigure}
+
+Finalmente, vamos listar algumas propriedades do produto escalar:
+\begin{enumerate}[label=(\roman*), itemsep=0pt, parsep=0pt]
+  \item $\vec A\cdot\vec B = \vec B\cdot\vec A$;
+  \item $(\vec A+\vec B)\cdot\vec C = \vec A\cdot\vec C+\vec B\cdot\vec C$;
+  \item $(\alpha\vec A)\cdot\vec B = \vec A\cdot(\alpha\vec B) = \alpha(\vec A\cdot\vec B)$;
+  \item para vetores não nulos, $\vec A\cdot\vec B=0$ se, e somente se, $\vec A$ e $\vec B$ são
+    ortogonais.
+\end{enumerate}
+
+\begin{example}{Ângulo entre dois vetores}{angulo}
+  Qual é o ângulo entre os vetores $\vec A = 6\hat\imath+4\hat\jmath$ e
+  $\vec B = -2\hat\imath+4\hat\jmath$ da figura da seção anterior?
+  \begin{solution}
+    Calculamos o produto escalar pelas componentes:
+    $\vec A\cdot\vec B = 6\cdot(-2)+4\cdot4 = 4$. Os módulos são
+    $|\vec A|=\sqrt{6^2+4^2}=\sqrt{52}$ e $|\vec B|=\sqrt{2^2+4^2}=\sqrt{20}$. Então, pela definição,
+    \[
+      \cos\theta = \frac{\vec A\cdot\vec B}{|\vec A|\,|\vec B|}
+      = \frac{4}{\sqrt{52}\sqrt{20}} \approx 0{,}124
+      \quad\Rightarrow\quad \theta\approx 82{,}9^\circ.
+    \]
+  \end{solution}
+\end{example}
+
+\section{Produto vetorial}
+
+Outra operação entre vetores é o \textbf{produto vetorial}. A ideia é que ele gera um novo
+\textbf{vetor} a partir de outros dois.
+
+\begin{statementbox}[breakable=false]{Produto vetorial}
+  Representamos o produto vetorial de $\vec A$ por $\vec B$ como $\vec A\times\vec B$ e lemos
+  ``$\vec A$ vetorial $\vec B$''. O novo vetor tem módulo
+  \[ |\vec A\times\vec B| = |\vec A|\,|\vec B|\sin\theta, \]
+  enquanto a direção e o sentido são dados pela \textbf{regra da mão direita}.
+\end{statementbox}
+
+
+\begin{center}
+\begin{tikzpicture}[
+    scale=.43, line cap=round, line join=round,
+    mao/.style={draw=black!75, line width=.8pt, fill=pele},
+    traco/.style={draw=black!75, line width=.8pt},
+    vetor/.style={->, >=Stealth, line width=1.5pt}]
+  \colorlet{pele}{orange!10}  % cor da pele; use white para só o contorno
+ 
+  % ================= PEÇAS DA MÃO =================
+  % parte de baixo da palma e do antebraço (igual nos três quadros)
+  \def\baseMao{%
+    \draw[traco] (9,2.45) to[out=10,in=180] (10.3,2.5);
+    \draw[traco] (6.9,1.75) -- (8.2,1.83) to[out=5,in=-90] (9.05,2.5) to[out=90,in=-75] (8.9,3.1);}
+  % palma com o polegar recolhido (quadros 1 e 2)
+  \def\palmaFechada{%
+    \fill[pele] (4.2,3.6) -- (5.5,5) -- (6.6,5.28) -- (7.2,5) -- (8,4.6)
+      to[out=25,in=175] (9.2,5.2) to[out=-5,in=180] (10.3,5.15) -- (10.3,2.5)
+      to[out=180,in=10] (9,2.45) to[out=-100,in=5] (8.4,1.85) -- (6.8,1.7) -- (5.4,1.5) -- cycle;
+    \draw[traco] (8,4.6) to[out=25,in=175] (9.2,5.2) to[out=-5,in=180] (10.3,5.15);
+    \baseMao}
+  % palma com o polegar levantado (quadro 3)
+  \def\palmaAberta{%
+    \fill[pele] (4.2,3.6) -- (6.8,5.6) -- (8.5,5.2)
+      to[out=20,in=175] (9.4,5.4) to[out=-5,in=180] (10.3,5.3) -- (10.3,2.5)
+      to[out=180,in=10] (9,2.45) to[out=-100,in=5] (8.4,1.85) -- (6.8,1.7) -- (5.4,1.5) -- cycle;
+    \draw[traco] (8.5,5.2) to[out=20,in=175] (9.4,5.4) to[out=-5,in=180] (10.3,5.3);
+    \baseMao}
+  % médio, anelar e mínimo dobrados (quadro 1)
+  \def\punho{%
+    \draw[mao] plot[smooth] coordinates {(5,1.8) (5.2,1.35) (5.6,1.07) (6.2,1) (6.8,1.25) (6.95,1.7) (6.75,2.2)};
+    \draw[mao] plot[smooth] coordinates {(4.4,2.5) (4.6,2.05) (5,1.72) (5.7,1.54) (6.45,1.78) (6.75,2.3) (6.6,2.7)};
+    \draw[mao] plot[smooth] coordinates {(3.95,3.6) (3.8,3.2) (3.95,2.7) (4.5,2.3) (5.5,2.14) (6.3,2.42) (6.7,2.9) (6.6,3.5)};
+    \draw[traco] plot[smooth, tension=.5] coordinates {(4.85,3.7) (4.95,3.1) (5.12,2.8) (5.5,2.97) (6,3) (6.5,2.85)};}
+  % médio esticado, anelar e mínimo dobrados (quadros 2 e 3)
+  \def\medioEsticado{%
+    \draw[mao] plot[smooth] coordinates {(4.9,2.2) (4.1,2.4) (3.8,2.05) (4,1.7) (4.7,1.6)};
+    \draw[mao] plot[smooth] coordinates {(4.7,1.6) (4.1,1.55) (4.05,1.1) (4.4,.85) (5.2,.95)};
+    \draw[mao] plot[smooth] coordinates {(5.6,1.75) (6.5,2) (6.95,1.8) (7,1.45) (6.8,1.28) (6.35,1.22) (5.8,1)};
+    \draw[mao] plot[smooth] coordinates {(5.4,2.3) (6.1,2.6) (6.7,2.55) (6.87,2.25) (6.6,1.92) (6.2,1.68) (5.6,1.5)};
+    \draw[traco, thin] (6.15,2.3) to[bend right=60] (6.42,2.4) (6.4,1.66) to[bend right=60] (6.7,1.72);
+    \draw[traco] (5.3,2.95) to[bend right=15] (6.15,3.4) (5.45,2.55) to[bend right=15] (6.2,3.05);
+    \draw[mao] plot[smooth, tension=.6] coordinates {(4.15,3.6) (3.9,3.2) (4.05,2.7) (4.5,1.75)
+      (5,.9) (5.35,.35) (5.65,.3) (5.85,.75) (5.82,1.3) (5.6,2.05) (5.2,3)};}
+  % indicador + polegar recolhido (quadros 1 e 2)
+  \def\polegarRecolhido{%
+    \draw[mao] plot[smooth, tension=.6] coordinates {(5.85,4.15) (5.1,3.78) (4,3.55) (3,3.2) (2.1,2.95)
+      (1.5,2.95) (1.1,3.2) (1.35,3.48) (1.9,3.7) (2.8,4.05) (3.6,4.4) (4.5,4.85) (5.2,5.08) (6,5.15) (6.6,5.3)};
+    \draw[mao] plot[smooth, tension=.6] coordinates {(6.6,5.3) (7.3,5.15) (7.9,4.6) (8.2,3.8) (8.05,2.95)
+      (7.6,2.4) (7.05,2.45) (6.65,2.95) (6.5,3.45) (6.55,3.75) (6.2,3.82)};}
+  % indicador + polegar levantado (quadro 3)
+  \def\polegarLevantado{%
+    \draw[mao] plot[smooth, tension=.6] coordinates {(5.85,4.15) (5.1,3.78) (4,3.55) (3,3.2) (2.1,2.95)
+      (1.5,2.95) (1.1,3.2) (1.35,3.48) (1.9,3.7) (2.8,4.05) (3.6,4.4) (4.5,4.88) (5.5,5.18) (6.35,5.4)
+      (6.75,5.75) (6.85,6.4) (6.75,7.1) (6.9,7.8) (6.88,8.3) (6.8,8.75) (7.1,8.99) (7.5,8.85)
+      (7.95,8.2) (8.08,7.6) (8,6.95) (8.17,6.35) (8.45,5.6) (8.5,4.6)};
+    \draw[traco] (8.02,7.15) to[bend left=10] (7.7,6.3);}
+ 
+  % ================= VETORES =================
+  \def\vetorA{\draw[vetor, orange] (5.2,4.4) -- (.3,2.85) node[above=5pt] {$\vec A$};}
+  \def\vetorB{%
+    \draw[vetor, blue] (4.6,2.5) -- (6.1,-1.1) node[right] {$\vec B$};
+    \draw[->, >=Stealth, semithick] (2.5,2.7) to[out=-95,in=165] node[below left] {$\theta$} (3.95,1.4);}
+  \def\vetorAxB{\draw[vetor, darkblue] (7.5,4.8) -- (7.4,9.9) node[right=2pt] {$\vec A\times\vec B$};}
+ 
+  % ================= OS TRÊS QUADROS =================
+  \begin{scope}
+    \palmaFechada \punho \polegarRecolhido
+    \vetorA
+    \node[font=\small] at (5.4,-2.6) {1. Indicador em $\vec A$};
+  \end{scope}
+  \begin{scope}[shift={(11.8,0)}]
+    \palmaFechada \medioEsticado \polegarRecolhido
+    \vetorA \vetorB
+    \node[font=\small] at (5.4,-2.6) {2. Médio em $\vec B$};
+  \end{scope}
+  \begin{scope}[shift={(23.6,0)}]
+    \palmaAberta \medioEsticado \polegarLevantado
+    \vetorA \vetorB \vetorAxB
+    \node[font=\small] at (5.4,-2.6) {3. Dedão dá $\vec A\times\vec B$};
+  \end{scope}
+\end{tikzpicture}
+
+\begin{sidefigure}[0.36]{%
+  \begin{tikzpicture}[very thick, x={(-.75cm,-.5cm)}, y={(1cm,-.18cm)}, z={(0cm,1cm)}]
+    \fill[blue!12] (0,0,0) -- (2,0,0) -- (2.5,2.2,0) -- (.5,2.2,0) -- cycle;
+    \draw[dashed, thin] (2,0,0) -- (2.5,2.2,0) -- (.5,2.2,0);
+    \draw[->, orange]   (0,0,0) -- (2,0,0)    node[left]  {$\vec A$};
+    \draw[->, blue]     (0,0,0) -- (.5,2.2,0) node[right] {$\vec B$};
+    \draw[->, darkblue] (0,0,0) -- (0,0,2)    node[right] {$\vec A\times\vec B$};
+  \end{tikzpicture}}
+  Coloque o indicador da mão direita na direção de $\vec A$ e o dedo médio na direção de $\vec B$. O
+  dedão, levantado, dá a direção e o sentido de $\vec A\times\vec B$, que é perpendicular aos dois
+  vetores. O módulo é a área do paralelogramo formado por eles.
+\end{sidefigure}
+\end{center}
+\vspace{1em}
+
+Algumas propriedades do produto vetorial:
+\begin{enumerate}[label=(\roman*), itemsep=0pt, parsep=0pt]
+  \item $\vec A\times\vec B = -\vec B\times\vec A$;
+  \item $(\vec A+\vec B)\times\vec C = \vec A\times\vec C+\vec B\times\vec C$;
+  \item $(\alpha\vec A)\times\vec B = \vec A\times(\alpha\vec B) = \alpha(\vec A\times\vec B)$;
+  \item para vetores não nulos, $\vec A\times\vec B=\vec 0$ se, e somente se, $\vec A$ e $\vec B$ são
+    colineares.
+\end{enumerate}
+
+\clearpage % questões juntas, em uma página só
+\section{Questões}
+
+Estas são as questões que vamos trabalhar. Não é preciso resolvê-las antes da sessão.
+
+\begin{questionsbox}[Durante a sessão (Roteiro Sessão 1)]
+  \questionsfrom{guide-vetores}
+\end{questionsbox}
+
+\begin{questionsbox}[Para casa (Roteiro 1)]
+  \questionsfrom{worksheet-vetores}
+\end{questionsbox}
+
+\end{document}
