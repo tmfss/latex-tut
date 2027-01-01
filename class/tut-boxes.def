@@ -1,0 +1,89 @@
+%% tut-boxes.def -- caixas da opção notes (lido por tut.cls)
+\ExplSyntaxOff
+% --- GLOBAL CONFIG FOR COLOR BOX --- %%
+\tcbset{shield externalize} 
+\tcbset{
+    % 1. Base style
+    baseBox/.style={
+        enhanced,
+        breakable,
+        frame hidden,
+        boxrule=0pt,
+        fonttitle=\bfseries,
+        middle=1em,
+        before upper={\setlength{\parindent}{1.5em}},
+        before lower={\setlength{\parindent}{1.5em}},
+        top=1em,
+        boxed title style={
+            boxrule=0pt
+        },
+        sharp corners
+    },
+    % 2. Color boxes
+    colorBox/.style={
+        baseBox,
+        boxed title style={sharp corners},
+        attach boxed title to top left={
+            yshift=-\tcboxedtitleheight/2,
+            xshift=1em
+        }
+    },
+    % 3. Theorem box
+    theoremBox/.style={
+        baseBox,
+        description font=\itshape,
+        separator sign={~--~},
+        attach boxed title to top left={
+            yshift=-\tcboxedtitleheight/2,
+            xshift=1em
+        }
+    }
+}
+
+%% --- BOX CONFIG --- %%
+\newtcbtheorem[number within=section]{example}{Exemplo}{
+    theoremBox,
+    colback=white,
+    colframe=black,
+    coltitle=black,
+    segmentation style={draw=white, dashed, line width=1pt},
+    attach boxed title to top left={
+            yshift=-\tcboxedtitleheight/2
+    },
+    boxed title style={
+        colback=white,
+        colframe=black,
+        boxrule=1pt
+    },
+    top=2em
+}{example}
+
+\newtcolorbox{questionsbox}[1][]{
+    colorBox,
+    colback=accentcolor!10!white,
+    colframe=accentcolor!10!white,
+    coltitle=black,
+    title={#1},
+    boxed title style={
+        colback=accentcolor!30!white
+    }
+}
+
+\newtcolorbox{statementbox}[2][]{
+    colorBox,
+    coltitle=darkblue,
+    colback=darkblue!5!white,
+    title={#2},
+    #1,
+    borderline west={1.5pt}{0pt}{darkblue},
+    boxed title style={
+        colback=darkblue!5!white,
+        colframe=darkblue!5!white
+    },
+    top=2em,
+    attach boxed title to top left={
+            yshift=-\tcboxedtitleheight,
+            xshift=0.2em
+        }
+}
+\ExplSyntaxOn

@@ -1,0 +1,85 @@
+%% tut-tikz.sty -- padrão das figuras (carregado por tut.cls; também funciona sozinho)
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{tut-tikz}[2027/01/01 v0.1 Figuras da classe tut]
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+
+% ---------------------------------------------------------------------
+% 1. ESCALA: no TikZ, coordenadas sem unidade já valem 1cm
+% ---------------------------------------------------------------------
+% unit=8mm   muda a escala de uma figura 2D
+% space      três eixos em perspectiva: x para a frente, y à direita, z para cima
+% space=8mm  idem, com outra escala
+% Para mudar o documento todo: \tikzset{unit=8mm} no preâmbulo.
+% Não ponha isso em "every picture": quebra o pgfplots.
+\tikzset{
+  unit/.style  = {x=#1, y=#1},
+  unit/.default = 1cm,
+  space/.style = {x={({-0.5*#1},{-0.3*#1})}, y={({#1},{0cm})}, z={({0cm},{#1})}},
+  space/.default = 1cm,
+}
+
+% ---------------------------------------------------------------------
+% 2. SETAS: um triângulo fechado em todas
+% ---------------------------------------------------------------------
+\tikzset{
+  vector tip/.tip = {Triangle[length=0.5em, width=0.4em]},
+  >=vector tip,                        % vale para ->, <-, <->
+  vector/.style    = {->, very thick},
+  axis/.style      = {->, thick, gray},
+  axis grid/.style = {gray, dashed, thin},
+  % o tikzphysics fixa a ponta e a linha preta destes quatro; aqui eles seguem o
+  % padrão, e \draw[force, orange] pinta a seta inteira
+  every force/.append style        = {>=vector tip, draw=.},
+  every velocity/.append style     = {>=vector tip, draw=.},
+  every acceleration/.append style = {>=vector tip, draw=.},
+  every torque/.append style       = {>=vector tip, draw=.},
+}
+
+% ---------------------------------------------------------------------
+% 3. EIXOS
+% ---------------------------------------------------------------------
+%   \SetAxes                                  de -3.5 a 3.5, com malha
+%   \SetAxes[xmin=-1, xmax=6, ymin=-1, ymax=4]
+%   \SetAxes[grid=false, xlabel=$t$, ylabel=$v$]
+%   \SetPerspectiveAxes[max=3]                max e min valem para todos os eixos
+\pgfkeys{
+  /tut/axes/.is family, /tut/axes/.cd,
+  xmin/.initial, xmax/.initial, ymin/.initial, ymax/.initial,
+  zmin/.initial, zmax/.initial,
+  min/.style = {xmin=#1, ymin=#1, zmin=#1},
+  max/.style = {xmax=#1, ymax=#1, zmax=#1},
+  xlabel/.initial = $x$, ylabel/.initial = $y$, zlabel/.initial = $z$,
+  step/.initial = 1,
+  grid/.is if = tutaxesgrid,
+}
+\newif\iftutaxesgrid
+\newcommand\tut@axis[1]{\pgfkeysvalueof{/tut/axes/#1}}
+
+\NewDocumentCommand{\SetAxes}{O{}}{%
+  \begingroup
+  \pgfkeys{/tut/axes/.cd, min=-3.5, max=3.5, grid=true, #1}%
+  \iftutaxesgrid
+    \draw[axis grid, step=\tut@axis{step}]
+      ({\tut@axis{xmin}+.2},{\tut@axis{ymin}+.2}) grid ({\tut@axis{xmax}-.2},{\tut@axis{ymax}-.2});
+  \fi
+  \draw[axis] ({\tut@axis{xmin}},0) -- ({\tut@axis{xmax}},0) node[anchor=north east] {\tut@axis{xlabel}};
+  \draw[axis] (0,{\tut@axis{ymin}}) -- (0,{\tut@axis{ymax}}) node[anchor=north east] {\tut@axis{ylabel}};
+  \coordinate (O) at (0,0);
+  \endgroup
+}
+
+\NewDocumentCommand{\SetPerspectiveAxes}{O{}}{%
+  \begingroup
+  \pgfkeys{/tut/axes/.cd, min=0, max=3, #1}%
+  \draw[axis] ({\tut@axis{xmin}},0,0) -- ({\tut@axis{xmax}},0,0);
+  \draw[axis] (0,{\tut@axis{ymin}},0) -- (0,{\tut@axis{ymax}},0);
+  \draw[axis] (0,0,{\tut@axis{zmin}}) -- (0,0,{\tut@axis{zmax}});
+  % rótulos logo depois da ponta, para qualquer orientação dos eixos
+  \node[gray] at ({\tut@axis{xmax}+.4},0,0)  {\tut@axis{xlabel}};
+  \node[gray] at (0,{\tut@axis{ymax}+.25},0) {\tut@axis{ylabel}};
+  \node[gray] at (0,0,{\tut@axis{zmax}+.25}) {\tut@axis{zlabel}};
+  \coordinate (O) at (0,0,0);
+  \endgroup
+}
+\endinput
